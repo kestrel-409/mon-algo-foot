@@ -6,7 +6,7 @@ from scipy.stats import poisson
 from datetime import datetime, timedelta
 
 st.set_page_config(page_title="AlgoFoot Pro + Telegram", page_icon="⚽", layout="wide")
-st.title("⚽ AlgoFoot Pro : Calendrier Live ESPN, Stats & Telegram")
+st.title("⚽ AlgoFoot Pro : Calendrier Auto, Live & Telegram")
 
 st.sidebar.header("📲 Alertes Telegram (Optionnel)")
 tg_token = st.sidebar.text_input("Token Bot Telegram", type="password")
@@ -46,48 +46,59 @@ MAPPING_EQUIPES = {
     "St Etienne": "St Etienne", "Le Havre": "Le Havre",
     "Manchester City": "Man City", "Manchester United": "Man United", "Newcastle United": "Newcastle",
     "Tottenham Hotspur": "Tottenham", "West Ham United": "West Ham", "Wolverhampton Wanderers": "Wolves",
-    "Brighton & Hove Albion": "Brighton", "Nottingham Forest": "Nott'm Forest", "Leicester City": "Leicester",
-    "Ipswich Town": "Ipswich", "Atlético Madrid": "Ath Madrid", "Athletic Club": "Ath Bilbao",
+    "Brighton & Hove Albion": "Brighton", "Brighton and Hove Albion": "Brighton",
+    "Nottingham Forest": "Nott'm Forest", "Leicester City": "Leicester",
+    "Ipswich Town": "Ipswich", "Atlético Madrid": "Ath Madrid", "Atletico Madrid": "Ath Madrid",
+    "Athletic Club": "Ath Bilbao", "Athletic Bilbao": "Ath Bilbao",
     "Real Betis": "Betis", "Real Sociedad": "Sociedad", "Celta Vigo": "Celta",
-    "Internazionale": "Inter", "AC Milan": "Milan", "AS Roma": "Roma", "Hellas Verona": "Verona",
+    "Inter Milan": "Inter", "Internazionale": "Inter", "AC Milan": "Milan", "AS Roma": "Roma", "Hellas Verona": "Verona",
     "Bayer Leverkusen": "Leverkusen", "Bayern Munich": "Bayern Munich", "Borussia Dortmund": "Dortmund",
     "RB Leipzig": "RB Leipzig", "Eintracht Frankfurt": "Ein Frankfurt", "VfB Stuttgart": "Stuttgart"
 }
 
 def normaliser_nom(nom):
     return MAPPING_EQUIPES.get(nom, nom)
-@st.cache_data(ttl=600)
+@st.cache_data(ttl=300)
 def charger_calendrier_espn(espn_code):
-    domaine = "espn" + ".com"
-    url = f"https://site.api.{domaine}/apis/site/v2/sports/soccer/{espn_code}/scoreboard"
-    aujourdhui = datetime.now()
-    dans_7_jours = aujourdhui + timedelta(days=7)
-    plage_dates = f"{aujourdhui.strftime('%Y%m%d')}-{dans_7_jours.strftime('%Y%m%d')}"
+    ligues_db = {
+        "eng.1": "English Premier League",
+        "fra.1": "French Ligue 1",
+        "esp.1": "Spanish La Liga",
+        "ita.1": "Italian Serie A",
+        "ger.1": "German Bundesliga",
+        "por.1": "Portuguese Primeira Liga",
+        "ned.1": "Dutch Eredivisie",
+        "bel.1": "Belgian Pro League"
+    }
+    nom_ligue = ligues_db.get(espn_code, "English Premier League")
+    domaine_db = "thesportsdb" + ".com"
+    base_url = f"https://www.{domaine_db}/api/v1/json/3/eventsday.php"
     matchs = []
-    try:
-        res = requests.get(f"{url}?dates={plage_dates}", timeout=10)
-        if res.status_code == 200:
-            for ev in res.json().get('events', []):
-                comp = ev['competitions'][0]
-                statut = ev['status']['type']['description']
-                minute = ev['status'].get('displayClock', '')
-                equipes = comp['competitors']
-                dom = next(e for e in equipes if e['homeAway'] == 'home')
-                ext = next(e for e in equipes if e['homeAway'] == 'away')
-
-                matchs.append({
-                    'date': ev['date'][:16].replace('T', ' '),
-                    'statut': f"{statut} ({minute})" if minute else statut,
-                    'etat': ev['status']['type']['state'],
-                    'dom_raw': dom['team']['displayName'],
-                    'ext_raw': ext['team']['displayName'],
-                    'dom': normaliser_nom(dom['team']['displayName']),
-                    'ext': normaliser_nom(ext['team']['displayName']),
-                    'score_d': int(dom.get('score', 0) or 0),
-                    'score_e': int(ext.get('score', 0) or 0)
-                })
-    except Exception as e:
-        st.warning(f"Flux ESPN momentanément indisponible ({e}).")
+    for decalage in range(7):
+        jour = (datetime.now() + timedelta(days=decalage)).strftime('%Y-%m-%d')
+        try:
+            res = requests.get(f"{base_url}?d={jour}&s=Soccer", timeout=8)
+            if res.status_code == 200:
+                events = res.json().get('events') or []
+                for ev in events:
+                    if ev.get('strLeague') == nom_ligue:
+                        sc_d = ev.get('intHomeScore')
+                        sc_e = ev.get('intAwayScore')
+                        statut = ev.get('strStatus') or "À venir"
+                        etat = 'post' if statut in ['Match Finished', 'FT'] else ('in' if sc_d is not None else 'pre')
+                        matchs.append({
+                            'date': f"{jour} {str(ev.get('strTime', ''))[:5]}",
+                            'statut': statut,
+                            'etat': etat,
+                            'dom_raw': ev.get('strHomeTeam', ''),
+                            'ext_raw': ev.get('strAwayTeam', ''),
+                            'dom': normaliser_nom(ev.get('strHomeTeam', '')),
+                            'ext': normaliser_nom(ev.get('strAwayTeam', '')),
+                            'score_d': int(sc_d) if sc_d is not None else 0,
+                            'score_e': int(sc_e) if sc_e is not None else 0
+                        })
+        except Exception:
+            continue
     return matchs
 
 @st.cache_data(ttl=3600)
@@ -140,7 +151,6 @@ def charger_modele_v4(url_csv, decay):
             'jaun_pro_e': np.average(me['HY'], weights=me['poids']) / moy['jaun_d'] if len(me) > 0 else 1.0,
         }
     return stats, moy
-
 def dixon_coles_adj(x, y, lx, ly, rho=-0.11):
     if x == 0 and y == 0: return 1 - (lx * ly * rho)
     elif x == 0 and y == 1: return 1 + (lx * rho)
@@ -221,7 +231,7 @@ except Exception as e:
     st.stop()
 
 onglet_cal, onglet_live, onglet_manuel = st.tabs([
-    "📅 MATCHS DU JOUR & SEMAINE (Live ESPN)", 
+    "📅 MATCHS DU JOUR & SEMAINE", 
     "🔴 CALCULATEUR LIVE (En Direct)", 
     "🎛️ SIMULATEUR MANUEL"
 ])
@@ -230,7 +240,7 @@ with onglet_cal:
     st.subheader(f"📡 Matchs en cours & à venir (7 prochains jours) — {choix_ligue}")
     matchs_espn = charger_calendrier_espn(championnats[choix_ligue]["espn"])
     if not matchs_espn:
-        st.info("Aucun match de championnat prévu dans les 7 prochains jours (trêve ou coupe). Utilise le Simulateur Manuel ou change de championnat via la flèche `>>` en haut à gauche.")
+        st.info("Aucun match de championnat prévu dans les 7 prochains jours. Utilise le Simulateur Manuel ou change de championnat via la flèche `>>` en haut à gauche.")
     else:
         for idx_row, m in enumerate(matchs_espn):
             dom, ext = m['dom'], m['ext']
