@@ -58,33 +58,36 @@ def normaliser_nom(nom):
     return MAPPING_EQUIPES.get(nom, nom)
 @st.cache_data(ttl=600)
 def charger_calendrier_espn(espn_code):
-    base_espn = "https://site.api." + "https://espn.com"
+    domaine = "espn" + ".com"
+    url = f"https://site.api.{domaine}/apis/site/v2/sports/soccer/{espn_code}/scoreboard"
     aujourdhui = datetime.now()
     dans_7_jours = aujourdhui + timedelta(days=7)
     plage_dates = f"{aujourdhui.strftime('%Y%m%d')}-{dans_7_jours.strftime('%Y%m%d')}"
-    url = f"{base_espn}{espn_code}/scoreboard?dates={plage_dates}"
-    res = requests.get(url)
     matchs = []
-    if res.status_code == 200:
-        for ev in res.json().get('events', []):
-            comp = ev['competitions'][0]
-            statut = ev['status']['type']['description']
-            minute = ev['status'].get('displayClock', '')
-            equipes = comp['competitors']
-            dom = next(e for e in equipes if e['homeAway'] == 'home')
-            ext = next(e for e in equipes if e['homeAway'] == 'away')
+    try:
+        res = requests.get(f"{url}?dates={plage_dates}", timeout=10)
+        if res.status_code == 200:
+            for ev in res.json().get('events', []):
+                comp = ev['competitions'][0]
+                statut = ev['status']['type']['description']
+                minute = ev['status'].get('displayClock', '')
+                equipes = comp['competitors']
+                dom = next(e for e in equipes if e['homeAway'] == 'home')
+                ext = next(e for e in equipes if e['homeAway'] == 'away')
 
-            matchs.append({
-                'date': ev['date'][:16].replace('T', ' '),
-                'statut': f"{statut} ({minute})" if minute else statut,
-                'etat': ev['status']['type']['state'],
-                'dom_raw': dom['team']['displayName'],
-                'ext_raw': ext['team']['displayName'],
-                'dom': normaliser_nom(dom['team']['displayName']),
-                'ext': normaliser_nom(ext['team']['displayName']),
-                'score_d': int(dom.get('score', 0)),
-                'score_e': int(ext.get('score', 0))
-            })
+                matchs.append({
+                    'date': ev['date'][:16].replace('T', ' '),
+                    'statut': f"{statut} ({minute})" if minute else statut,
+                    'etat': ev['status']['type']['state'],
+                    'dom_raw': dom['team']['displayName'],
+                    'ext_raw': ext['team']['displayName'],
+                    'dom': normaliser_nom(dom['team']['displayName']),
+                    'ext': normaliser_nom(ext['team']['displayName']),
+                    'score_d': int(dom.get('score', 0) or 0),
+                    'score_e': int(ext.get('score', 0) or 0)
+                })
+    except Exception as e:
+        st.warning(f"Flux ESPN momentanément indisponible ({e}).")
     return matchs
 
 @st.cache_data(ttl=3600)
