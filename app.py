@@ -38,67 +38,93 @@ poids_forme = st.sidebar.slider("Poids de la forme récente", 0.001, 0.020, 0.00
 fraction_kelly = st.sidebar.slider("Sécurité mise (Kelly)", 0.1, 0.5, 0.25)
 
 MAPPING_EQUIPES = {
-    "Paris Saint-Germain": "Paris SG", "Lyon": "Lyon", "Marseille": "Marseille",
-    "AS Monaco": "Monaco", "Lille": "Lille", "Nice": "Nice", "Lens": "Lens",
-    "Stade Rennais": "Rennes", "Brest": "Brest", "Strasbourg": "Strasbourg",
-    "Nantes": "Nantes", "Toulouse": "Toulouse", "Montpellier": "Montpellier",
-    "Reims": "Reims", "Auxerre": "Auxerre", "Angers": "Angers",
-    "St Etienne": "St Etienne", "Le Havre": "Le Havre",
-    "Manchester City": "Man City", "Manchester United": "Man United", "Newcastle United": "Newcastle",
-    "Tottenham Hotspur": "Tottenham", "West Ham United": "West Ham", "Wolverhampton Wanderers": "Wolves",
-    "Brighton & Hove Albion": "Brighton", "Brighton and Hove Albion": "Brighton",
-    "Nottingham Forest": "Nott'm Forest", "Leicester City": "Leicester",
-    "Ipswich Town": "Ipswich", "Atlético Madrid": "Ath Madrid", "Atletico Madrid": "Ath Madrid",
-    "Athletic Club": "Ath Bilbao", "Athletic Bilbao": "Ath Bilbao",
-    "Real Betis": "Betis", "Real Sociedad": "Sociedad", "Celta Vigo": "Celta",
-    "Inter Milan": "Inter", "Internazionale": "Inter", "AC Milan": "Milan", "AS Roma": "Roma", "Hellas Verona": "Verona",
-    "Bayer Leverkusen": "Leverkusen", "Bayern Munich": "Bayern Munich", "Borussia Dortmund": "Dortmund",
-    "RB Leipzig": "RB Leipzig", "Eintracht Frankfurt": "Ein Frankfurt", "VfB Stuttgart": "Stuttgart"
+    "Paris Saint-Germain FC": "Paris SG", "Paris Saint-Germain": "Paris SG",
+    "Olympique Lyonnais": "Lyon", "Lyon": "Lyon",
+    "Olympique de Marseille": "Marseille", "Marseille": "Marseille",
+    "AS Monaco FC": "Monaco", "AS Monaco": "Monaco",
+    "LOSC Lille": "Lille", "Lille": "Lille",
+    "OGC Nice": "Nice", "Nice": "Nice",
+    "RC Lens": "Lens", "Lens": "Lens",
+    "Stade Rennais FC 1901": "Rennes", "Stade Rennais": "Rennes",
+    "Stade Brestois 29": "Brest", "Brest": "Brest",
+    "RC Strasbourg Alsace": "Strasbourg", "Strasbourg": "Strasbourg",
+    "FC Nantes": "Nantes", "Nantes": "Nantes",
+    "Toulouse FC": "Toulouse", "Toulouse": "Toulouse",
+    "Montpellier HSC": "Montpellier", "Stade de Reims": "Reims",
+    "AJ Auxerre": "Auxerre", "Angers SCO": "Angers",
+    "AS Saint-Étienne": "St Etienne", "Le Havre AC": "Le Havre",
+    "Manchester City FC": "Man City", "Manchester City": "Man City",
+    "Manchester United FC": "Man United", "Manchester United": "Man United",
+    "Newcastle United FC": "Newcastle", "Newcastle United": "Newcastle",
+    "Tottenham Hotspur FC": "Tottenham", "Tottenham Hotspur": "Tottenham",
+    "West Ham United FC": "West Ham", "West Ham United": "West Ham",
+    "Wolverhampton Wanderers FC": "Wolves", "Wolverhampton Wanderers": "Wolves",
+    "Brighton & Hove Albion FC": "Brighton", "Brighton & Hove Albion": "Brighton",
+    "Nottingham Forest FC": "Nott'm Forest", "Nottingham Forest": "Nott'm Forest",
+    "Leicester City FC": "Leicester", "Ipswich Town FC": "Ipswich",
+    "Arsenal FC": "Arsenal", "Chelsea FC": "Chelsea", "Liverpool FC": "Liverpool",
+    "Aston Villa FC": "Aston Villa", "Everton FC": "Everton", "Fulham FC": "Fulham",
+    "Brentford FC": "Brentford", "Crystal Palace FC": "Crystal Palace",
+    "AFC Bournemouth": "Bournemouth", "Southampton FC": "Southampton",
+    "Club Atlético de Madrid": "Ath Madrid", "Atlético Madrid": "Ath Madrid",
+    "Athletic Club": "Ath Bilbao", "Real Betis Balompié": "Betis",
+    "Real Sociedad de Fútbol": "Sociedad", "RC Celta de Vigo": "Celta",
+    "Real Madrid CF": "Real Madrid", "FC Barcelona": "Barcelona",
+    "Sevilla FC": "Sevilla", "Valencia CF": "Valencia", "Villarreal CF": "Villarreal",
+    "FC Internazionale Milano": "Inter", "Inter Milan": "Inter",
+    "AC Milan": "Milan", "AS Roma": "Roma", "SS Lazio": "Lazio",
+    "Juventus FC": "Juventus", "SSC Napoli": "Napoli", "Atalanta BC": "Atalanta",
+    "Hellas Verona FC": "Verona", "ACF Fiorentina": "Fiorentina", "Bologna FC 1909": "Bologna",
+    "Bayer 04 Leverkusen": "Leverkusen", "Bayer Leverkusen": "Leverkusen",
+    "FC Bayern München": "Bayern Munich", "Bayern Munich": "Bayern Munich",
+    "Borussia Dortmund": "Dortmund", "RB Leipzig": "RB Leipzig",
+    "Eintracht Frankfurt": "Ein Frankfurt", "VfB Stuttgart": "Stuttgart"
 }
 
 def normaliser_nom(nom):
     return MAPPING_EQUIPES.get(nom, nom)
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=600)
 def charger_calendrier_espn(espn_code):
-    ligues_db = {
-        "eng.1": "English Premier League",
-        "fra.1": "French Ligue 1",
-        "esp.1": "Spanish La Liga",
-        "ita.1": "Italian Serie A",
-        "ger.1": "German Bundesliga",
-        "por.1": "Portuguese Primeira Liga",
-        "ned.1": "Dutch Eredivisie",
-        "bel.1": "Belgian Pro League"
+    fichiers_saison = {
+        "eng.1": "en.1.json",
+        "fra.1": "fr.1.json",
+        "esp.1": "es.1.json",
+        "ita.1": "it.1.json",
+        "ger.1": "de.1.json",
+        "por.1": "pt.1.json",
+        "ned.1": "nl.1.json",
+        "bel.1": "be.1.json"
     }
-    nom_ligue = ligues_db.get(espn_code, "English Premier League")
-    domaine_db = "thesportsdb" + ".com"
-    base_url = f"https://www.{domaine_db}/api/v1/json/3/eventsday.php"
+    nom_fichier = fichiers_saison.get(espn_code, "en.1.json")
+    hote_gh = "raw.githubusercontent" + ".com"
+    url_json = f"https://{hote_gh}/openfootball/football.json/master/2026-27/{nom_fichier}"
+    
+    aujourdhui = datetime.now().strftime('%Y-%m-%d')
+    dans_10_jours = (datetime.now() + timedelta(days=10)).strftime('%Y-%m-%d')
     matchs = []
-    for decalage in range(7):
-        jour = (datetime.now() + timedelta(days=decalage)).strftime('%Y-%m-%d')
-        try:
-            res = requests.get(f"{base_url}?d={jour}&s=Soccer", timeout=8)
-            if res.status_code == 200:
-                events = res.json().get('events') or []
-                for ev in events:
-                    if ev.get('strLeague') == nom_ligue:
-                        sc_d = ev.get('intHomeScore')
-                        sc_e = ev.get('intAwayScore')
-                        statut = ev.get('strStatus') or "À venir"
-                        etat = 'post' if statut in ['Match Finished', 'FT'] else ('in' if sc_d is not None else 'pre')
-                        matchs.append({
-                            'date': f"{jour} {str(ev.get('strTime', ''))[:5]}",
-                            'statut': statut,
-                            'etat': etat,
-                            'dom_raw': ev.get('strHomeTeam', ''),
-                            'ext_raw': ev.get('strAwayTeam', ''),
-                            'dom': normaliser_nom(ev.get('strHomeTeam', '')),
-                            'ext': normaliser_nom(ev.get('strAwayTeam', '')),
-                            'score_d': int(sc_d) if sc_d is not None else 0,
-                            'score_e': int(sc_e) if sc_e is not None else 0
-                        })
-        except Exception:
-            continue
+    
+    try:
+        res = requests.get(url_json, timeout=10)
+        if res.status_code == 200:
+            data = res.json()
+            for m in data.get('matches', []):
+                date_m = m.get('date', '')
+                if aujourdhui <= date_m <= dans_10_jours:
+                    score = m.get('score', {}).get('ft')
+                    etat = 'post' if score else 'pre'
+                    matchs.append({
+                        'date': f"{date_m} {m.get('time', '')}",
+                        'statut': "Terminé" if etat == 'post' else "Programmé",
+                        'etat': etat,
+                        'dom_raw': m.get('team1', ''),
+                        'ext_raw': m.get('team2', ''),
+                        'dom': normaliser_nom(m.get('team1', '')),
+                        'ext': normaliser_nom(m.get('team2', '')),
+                        'score_d': score[0] if score else 0,
+                        'score_e': score[1] if score else 0
+                    })
+    except Exception:
+        pass
     return matchs
 
 @st.cache_data(ttl=3600)
@@ -237,10 +263,10 @@ onglet_cal, onglet_live, onglet_manuel = st.tabs([
 ])
 
 with onglet_cal:
-    st.subheader(f"📡 Matchs en cours & à venir (7 prochains jours) — {choix_ligue}")
+    st.subheader(f"📡 Matchs en cours & à venir (10 prochains jours) — {choix_ligue}")
     matchs_espn = charger_calendrier_espn(championnats[choix_ligue]["espn"])
     if not matchs_espn:
-        st.info("Aucun match de championnat prévu dans les 7 prochains jours. Utilise le Simulateur Manuel ou change de championnat via la flèche `>>` en haut à gauche.")
+        st.info("Aucun match de championnat prévu dans les 10 prochains jours. Utilise le Simulateur Manuel ou change de championnat via la flèche `>>` en haut à gauche.")
     else:
         for idx_row, m in enumerate(matchs_espn):
             dom, ext = m['dom'], m['ext']
