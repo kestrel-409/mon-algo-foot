@@ -3,9 +3,10 @@ import pandas as pd
 import numpy as np
 import requests
 from scipy.stats import poisson
+from datetime import datetime, timedelta
 
 st.set_page_config(page_title="AlgoFoot Pro + Telegram", page_icon="⚽", layout="wide")
-st.title("⚽ AlgoFoot Pro : Calendrier Auto, Live & Telegram")
+st.title("⚽ AlgoFoot Pro : Calendrier Live ESPN, Stats & Telegram")
 
 st.sidebar.header("📲 Alertes Telegram (Optionnel)")
 tg_token = st.sidebar.text_input("Token Bot Telegram", type="password")
@@ -20,29 +21,71 @@ def envoyer_telegram(message):
     else:
         st.sidebar.warning("⚠️ Renseigne ton Token et Chat ID Telegram à gauche.")
 
-base_site = "https://www.football-data." + "co.uk/"
+base_site = "https://www.football-data." + "co.uk/mmz4281/2627/"
 championnats = {
-    "Ligue 1 (France)": {"csv": base_site + "mmz4281/2627/F1.csv", "div": "F1"},
-    "Premier League (Angleterre)": {"csv": base_site + "mmz4281/2627/E0.csv", "div": "E0"},
-    "La Liga (Espagne)": {"csv": base_site + "mmz4281/2627/SP1.csv", "div": "SP1"},
-    "Serie A (Italie)": {"csv": base_site + "mmz4281/2627/I1.csv", "div": "I1"},
-    "Bundesliga (Allemagne)": {"csv": base_site + "mmz4281/2627/D1.csv", "div": "D1"},
-    "Championship (Angleterre D2)": {"csv": base_site + "mmz4281/2627/E1.csv", "div": "E1"},
-    "Ligue 2 (France)": {"csv": base_site + "mmz4281/2627/F2.csv", "div": "F2"},
-    "Liga Portugal": {"csv": base_site + "mmz4281/2627/P1.csv", "div": "P1"},
-    "Eredivisie (Pays-Bas)": {"csv": base_site + "mmz4281/2627/N1.csv", "div": "N1"},
-    "Jupiler League (Belgique)": {"csv": base_site + "mmz4281/2627/B1.csv", "div": "B1"}
+    "Premier League (Angleterre)": {"csv": base_site + "E0.csv", "espn": "eng.1"},
+    "Ligue 1 (France)": {"csv": base_site + "F1.csv", "espn": "fra.1"},
+    "La Liga (Espagne)": {"csv": base_site + "SP1.csv", "espn": "esp.1"},
+    "Serie A (Italie)": {"csv": base_site + "I1.csv", "espn": "ita.1"},
+    "Bundesliga (Allemagne)": {"csv": base_site + "D1.csv", "espn": "ger.1"},
+    "Liga Portugal": {"csv": base_site + "P1.csv", "espn": "por.1"},
+    "Eredivisie (Pays-Bas)": {"csv": base_site + "N1.csv", "espn": "ned.1"},
+    "Jupiler League (Belgique)": {"csv": base_site + "B1.csv", "espn": "bel.1"}
 }
 
 choix_ligue = st.sidebar.selectbox("Championnat", list(championnats.keys()))
 poids_forme = st.sidebar.slider("Poids de la forme récente", 0.001, 0.020, 0.006, step=0.001)
 fraction_kelly = st.sidebar.slider("Sécurité mise (Kelly)", 0.1, 0.5, 0.25)
-@st.cache_data(ttl=1800)
-def charger_calendrier_gratuit(div_code):
-    url_fix = "https://www.football-data." + "co.uk/fixtures.csv"
-    df_fix = pd.read_csv(url_fix)
-    df_fix = df_fix[df_fix['Div'] == div_code].copy()
-    return df_fix
+
+MAPPING_EQUIPES = {
+    "Paris Saint-Germain": "Paris SG", "Lyon": "Lyon", "Marseille": "Marseille",
+    "AS Monaco": "Monaco", "Lille": "Lille", "Nice": "Nice", "Lens": "Lens",
+    "Stade Rennais": "Rennes", "Brest": "Brest", "Strasbourg": "Strasbourg",
+    "Nantes": "Nantes", "Toulouse": "Toulouse", "Montpellier": "Montpellier",
+    "Reims": "Reims", "Auxerre": "Auxerre", "Angers": "Angers",
+    "St Etienne": "St Etienne", "Le Havre": "Le Havre",
+    "Manchester City": "Man City", "Manchester United": "Man United", "Newcastle United": "Newcastle",
+    "Tottenham Hotspur": "Tottenham", "West Ham United": "West Ham", "Wolverhampton Wanderers": "Wolves",
+    "Brighton & Hove Albion": "Brighton", "Nottingham Forest": "Nott'm Forest", "Leicester City": "Leicester",
+    "Ipswich Town": "Ipswich", "Atlético Madrid": "Ath Madrid", "Athletic Club": "Ath Bilbao",
+    "Real Betis": "Betis", "Real Sociedad": "Sociedad", "Celta Vigo": "Celta",
+    "Internazionale": "Inter", "AC Milan": "Milan", "AS Roma": "Roma", "Hellas Verona": "Verona",
+    "Bayer Leverkusen": "Leverkusen", "Bayern Munich": "Bayern Munich", "Borussia Dortmund": "Dortmund",
+    "RB Leipzig": "RB Leipzig", "Eintracht Frankfurt": "Ein Frankfurt", "VfB Stuttgart": "Stuttgart"
+}
+
+def normaliser_nom(nom):
+    return MAPPING_EQUIPES.get(nom, nom)
+@st.cache_data(ttl=600)
+def charger_calendrier_espn(espn_code):
+    base_espn = "https://site.api." + "https://espn.com"
+    aujourdhui = datetime.now()
+    dans_7_jours = aujourdhui + timedelta(days=7)
+    plage_dates = f"{aujourdhui.strftime('%Y%m%d')}-{dans_7_jours.strftime('%Y%m%d')}"
+    url = f"{base_espn}{espn_code}/scoreboard?dates={plage_dates}"
+    res = requests.get(url)
+    matchs = []
+    if res.status_code == 200:
+        for ev in res.json().get('events', []):
+            comp = ev['competitions'][0]
+            statut = ev['status']['type']['description']
+            minute = ev['status'].get('displayClock', '')
+            equipes = comp['competitors']
+            dom = next(e for e in equipes if e['homeAway'] == 'home')
+            ext = next(e for e in equipes if e['homeAway'] == 'away')
+
+            matchs.append({
+                'date': ev['date'][:16].replace('T', ' '),
+                'statut': f"{statut} ({minute})" if minute else statut,
+                'etat': ev['status']['type']['state'],
+                'dom_raw': dom['team']['displayName'],
+                'ext_raw': ext['team']['displayName'],
+                'dom': normaliser_nom(dom['team']['displayName']),
+                'ext': normaliser_nom(ext['team']['displayName']),
+                'score_d': int(dom.get('score', 0)),
+                'score_e': int(ext.get('score', 0))
+            })
+    return matchs
 
 @st.cache_data(ttl=3600)
 def charger_modele_v4(url_csv, decay):
@@ -103,8 +146,11 @@ def dixon_coles_adj(x, y, lx, ly, rho=-0.11):
     return 1.0
 
 def calculer_avant_match_v4(eq_d, eq_e, stats, moy):
-    ld = stats[eq_d]['att_d'] * stats[eq_e]['def_e'] * moy['buts_d']
-    le = stats[eq_e]['att_e'] * stats[eq_d]['def_d'] * moy['buts_e']
+    s_d = stats.get(eq_d, {'att_d':1,'def_d':1,'tirs_obt_d':1,'tirs_con_d':1,'tcad_obt_d':1,'tcad_con_d':1,'faut_com_d':1,'faut_sub_d':1,'corn_obt_d':1,'corn_con_d':1,'jaun_rec_d':1,'jaun_pro_d':1})
+    s_e = stats.get(eq_e, {'att_e':1,'def_e':1,'tirs_obt_e':1,'tirs_con_e':1,'tcad_obt_e':1,'tcad_con_e':1,'faut_com_e':1,'faut_sub_e':1,'corn_obt_e':1,'corn_con_e':1,'jaun_rec_e':1,'jaun_pro_e':1})
+
+    ld = s_d['att_d'] * s_e['def_e'] * moy['buts_d']
+    le = s_e['att_e'] * s_d['def_d'] * moy['buts_e']
     mat = np.zeros((8, 8))
     for i in range(8):
         for j in range(8):
@@ -112,27 +158,27 @@ def calculer_avant_match_v4(eq_d, eq_e, stats, moy):
     mat /= mat.sum()
     idx = np.unravel_index(np.argmax(mat), mat.shape)
 
-    tirs_d = stats[eq_d]['tirs_obt_d'] * stats[eq_e]['tirs_con_e'] * moy['tirs_d']
-    tirs_e = stats[eq_e]['tirs_obt_e'] * stats[eq_d]['tirs_con_d'] * moy['tirs_e']
-    tcad_d = stats[eq_d]['tcad_obt_d'] * stats[eq_e]['tcad_con_e'] * moy['tcad_d']
-    tcad_e = stats[eq_e]['tcad_obt_e'] * stats[eq_d]['tcad_con_d'] * moy['tcad_e']
-    faut_d = stats[eq_d]['faut_com_d'] * stats[eq_e]['faut_sub_e'] * moy['faut_d']
-    faut_e = stats[eq_e]['faut_com_e'] * stats[eq_d]['faut_sub_d'] * moy['faut_e']
-    corn_d = stats[eq_d]['corn_obt_d'] * stats[eq_e]['corn_con_e'] * moy['corn_d']
-    corn_e = stats[eq_e]['corn_obt_e'] * stats[eq_d]['corn_con_d'] * moy['corn_e']
-    jaun_d = stats[eq_d]['jaun_rec_d'] * stats[eq_e]['jaun_pro_e'] * moy['jaun_d']
-    jaun_e = stats[eq_e]['jaun_rec_e'] * stats[eq_d]['jaun_pro_d'] * moy['jaun_e']
+    tirs_d = s_d['tirs_obt_d'] * s_e['tirs_con_e'] * moy['tirs_d']
+    tirs_e = s_e['tirs_obt_e'] * s_d['tirs_con_d'] * moy['tirs_e']
+    tcad_d = s_d['tcad_obt_d'] * s_e['tcad_con_e'] * moy['tcad_d']
+    tcad_e = s_e['tcad_obt_e'] * s_d['tcad_con_d'] * moy['tcad_e']
+    faut_d = s_d['faut_com_d'] * s_e['faut_sub_e'] * moy['faut_d']
+    faut_e = s_e['faut_com_e'] * s_d['faut_sub_d'] * moy['faut_e']
+    corn_d = s_d['corn_obt_d'] * s_e['corn_con_e'] * moy['corn_d']
+    corn_e = s_e['corn_obt_e'] * s_d['corn_con_d'] * moy['corn_e']
+    jaun_d = s_d['jaun_rec_d'] * s_e['jaun_pro_e'] * moy['jaun_d']
+    jaun_e = s_e['jaun_rec_e'] * s_d['jaun_pro_d'] * moy['jaun_e']
 
     return {
         'p_dom': np.sum(np.tril(mat, -1)), 'p_nul': np.sum(np.diag(mat)), 'p_ext': np.sum(np.triu(mat, 1)),
         'p_ov25': sum(mat[i, j] for i in range(8) for j in range(8) if (i + j) > 2.5),
         'p_btts': sum(mat[i, j] for i in range(1, 8) for j in range(1, 8)),
         'score': f"{idx[0]}-{idx[1]}",
-        'tot_tirs': tirs_d + tirs_e, 'tirs_d': tirs_d, 'tirs_e': tirs_e, 'p_tirs_245': 1 - poisson.cdf(24, tirs_d + tirs_e),
-        'tot_tcad': tcad_d + tcad_e, 'tcad_d': tcad_d, 'tcad_e': tcad_e, 'p_tcad_85': 1 - poisson.cdf(8, tcad_d + tcad_e),
-        'tot_faut': faut_d + faut_e, 'faut_d': faut_d, 'faut_e': faut_e, 'p_faut_225': 1 - poisson.cdf(22, faut_d + faut_e),
-        'tot_corn': corn_d + corn_e, 'corn_d': corn_d, 'corn_e': corn_e, 'p_corn_95': 1 - poisson.cdf(9, corn_d + corn_e),
-        'tot_jaun': jaun_d + jaun_e, 'jaun_d': jaun_d, 'jaun_e': jaun_e, 'p_jaun_35': 1 - poisson.cdf(3, jaun_d + jaun_e)
+        'tot_tirs': tirs_d + tirs_e, 'p_tirs_245': 1 - poisson.cdf(24, tirs_d + tirs_e),
+        'tot_tcad': tcad_d + tcad_e, 'p_tcad_85': 1 - poisson.cdf(8, tcad_d + tcad_e),
+        'tot_faut': faut_d + faut_e, 'p_faut_225': 1 - poisson.cdf(22, faut_d + faut_e),
+        'tot_corn': corn_d + corn_e, 'p_corn_95': 1 - poisson.cdf(9, corn_d + corn_e),
+        'tot_jaun': jaun_d + jaun_e, 'p_jaun_35': 1 - poisson.cdf(3, jaun_d + jaun_e)
     }
 
 def calculer_live_v4(sc_d, sc_e, minute, tirs_tot, tcad_d, tcad_e, faut_act, corn_act, jaun_act, hj_act, touches_act, r_d, r_e):
@@ -172,67 +218,49 @@ except Exception as e:
     st.stop()
 
 onglet_cal, onglet_live, onglet_manuel = st.tabs([
-    "📅 PROCHAINS MATCHS (Automatique)", 
+    "📅 MATCHS DU JOUR & SEMAINE (Live ESPN)", 
     "🔴 CALCULATEUR LIVE (En Direct)", 
     "🎛️ SIMULATEUR MANUEL"
 ])
 
-# ==================== ONGLET 1 : CALENDRIER AUTOMATIQUE SANS CLÉ ====================
 with onglet_cal:
-    st.subheader(f"📡 Prochains matchs programmés — {choix_ligue}")
-    try:
-        df_matchs = charger_calendrier_gratuit(championnats[choix_ligue]["div"])
-        if df_matchs.empty:
-            st.info("Aucun match programmé pour le moment dans ce championnat (trêve ou journée terminée). Utilise le Simulateur Manuel ou change de championnat à gauche.")
-        else:
-            for idx_row, row in df_matchs.iterrows():
-                dom = row['HomeTeam']
-                ext = row['AwayTeam']
-                date_m = row.get('Date', '')
-                heure_m = row.get('Time', '')
-                c_d = row.get('B365H', row.get('AvgH', 0))
-                c_n = row.get('B365D', row.get('AvgD', 0))
-                c_e = row.get('B365A', row.get('AvgA', 0))
+    st.subheader(f"📡 Matchs en cours & à venir (7 prochains jours) — {choix_ligue}")
+    matchs_espn = charger_calendrier_espn(championnats[choix_ligue]["espn"])
+    if not matchs_espn:
+        st.info("Aucun match de championnat prévu dans les 7 prochains jours (trêve ou coupe). Utilise le Simulateur Manuel ou change de championnat via la flèche `>>` en haut à gauche.")
+    else:
+        for idx_row, m in enumerate(matchs_espn):
+            dom, ext = m['dom'], m['ext']
+            av = calculer_avant_match_v4(dom, ext, stats, moy)
+            badge = "🔴 EN DIRECT" if m['etat'] == 'in' else ("✅ TERMINÉ" if m['etat'] == 'post' else "🕒 À VENIR")
+            score_txt = f" [{m['score_d']} - {m['score_e']}]" if m['etat'] != 'pre' else ""
+            titre = f"{badge} | {m['date']} UTC | ⚽ {m['dom_raw']}{score_txt} vs {m['ext_raw']} ({m['statut']})"
+            
+            with st.expander(titre, expanded=(m['etat'] != 'post')):
+                c1, c2, c3 = st.columns(3)
+                with c1:
+                    st.info(f"⚽ **BUTS & 1N2 (Score : {av['score']})**")
+                    st.write(f"• **1 ({dom}) :** {av['p_dom']*100:.1f}% (Min : {1/av['p_dom']:.2f})")
+                    st.write(f"• **N (Nul) :** {av['p_nul']*100:.1f}% (Min : {1/av['p_nul']:.2f})")
+                    st.write(f"• **2 ({ext}) :** {av['p_ext']*100:.1f}% (Min : {1/av['p_ext']:.2f})")
+                    st.write(f"• **+2.5 buts :** {av['p_ov25']*100:.0f}% | **BTTS :** {av['p_btts']*100:.0f}%")
+                with c2:
+                    st.warning(f"🎯 **TIRS & CORNERS**")
+                    st.write(f"• **Tirs totaux :** **{av['tot_tirs']:.1f}** (+24.5 : {av['p_tirs_245']*100:.0f}%)")
+                    st.write(f"• **Tirs cadrés :** **{av['tot_tcad']:.1f}** (+8.5 : {av['p_tcad_85']*100:.0f}%)")
+                    st.write(f"• **Corners :** **{av['tot_corn']:.1f}** (+9.5 : {av['p_corn_95']*100:.0f}%)")
+                with c3:
+                    st.error(f"🟨 **FAUTES & CARTONS**")
+                    st.write(f"• **Fautes :** **{av['tot_faut']:.1f}** (+22.5 : {av['p_faut_225']*100:.0f}%)")
+                    st.write(f"• **Cartons :** **{av['tot_jaun']:.1f}** (+3.5 : {av['p_jaun_35']*100:.0f}%)")
+                    if st.button("📲 Envoyer sur Telegram", key=f"tg_{idx_row}"):
+                        msg = (f"⚽ *{m['dom_raw']} vs {m['ext_raw']}* ({m['date']})\n"
+                               f"• Score : {av['score']} | +2.5 buts : {av['p_ov25']*100:.0f}%\n"
+                               f"• 1N2 : {av['p_dom']*100:.0f}% / {av['p_nul']*100:.0f}% / {av['p_ext']*100:.0f}%\n"
+                               f"• Tirs : {av['tot_tirs']:.1f} (Cadrés : {av['tot_tcad']:.1f})\n"
+                               f"• Corners : {av['tot_corn']:.1f} | Fautes : {av['tot_faut']:.1f} | Cartons : {av['tot_jaun']:.1f}")
+                        envoyer_telegram(msg)
 
-                if dom in stats and ext in stats:
-                    av = calculer_avant_match_v4(dom, ext, stats, moy)
-                    titre_exp = f"🗓️ {date_m} {heure_m} | ⚽ {dom} vs {ext}  (Cotes : {c_d} - {c_n} - {c_e})"
-                    with st.expander(titre_exp, expanded=True):
-                        c1, c2, c3 = st.columns(3)
-                        with c1:
-                            st.info(f"⚽ **BUTS & 1N2 (Score : {av['score']})**")
-                            st.write(f"• **1 ({dom}) :** {av['p_dom']*100:.1f}% (Min : {1/av['p_dom']:.2f})")
-                            st.write(f"• **N (Nul) :** {av['p_nul']*100:.1f}% (Min : {1/av['p_nul']:.2f})")
-                            st.write(f"• **2 ({ext}) :** {av['p_ext']*100:.1f}% (Min : {1/av['p_ext']:.2f})")
-                            st.write(f"• **+2.5 buts :** {av['p_ov25']*100:.0f}% | **BTTS :** {av['p_btts']*100:.0f}%")
-                        with c2:
-                            st.warning(f"🎯 **TIRS & CORNERS**")
-                            st.write(f"• **Tirs totaux :** **{av['tot_tirs']:.1f}** (+24.5 : {av['p_tirs_245']*100:.0f}%)")
-                            st.write(f"• **Tirs cadrés :** **{av['tot_tcad']:.1f}** (+8.5 : {av['p_tcad_85']*100:.0f}%)")
-                            st.write(f"• **Corners :** **{av['tot_corn']:.1f}** (+9.5 : {av['p_corn_95']*100:.0f}%)")
-                        with c3:
-                            st.error(f"🟨 **FAUTES & CARTONS**")
-                            st.write(f"• **Fautes :** **{av['tot_faut']:.1f}** (+22.5 : {av['p_faut_225']*100:.0f}%)")
-                            st.write(f"• **Cartons :** **{av['tot_jaun']:.1f}** (+3.5 : {av['p_jaun_35']*100:.0f}%)")
-                            if st.button(f"📲 Envoyer sur Telegram", key=f"tg_{idx_row}"):
-                                msg = (f"⚽ *{dom} vs {ext}* ({date_m} {heure_m})\n"
-                                       f"• Score : {av['score']} | +2.5 buts : {av['p_ov25']*100:.0f}%\n"
-                                       f"• 1N2 : {av['p_dom']*100:.0f}% / {av['p_nul']*100:.0f}% / {av['p_ext']*100:.0f}%\n"
-                                       f"• Tirs : {av['tot_tirs']:.1f} (Cadrés : {av['tot_tcad']:.1f})\n"
-                                       f"• Corners : {av['tot_corn']:.1f} | Fautes : {av['tot_faut']:.1f} | Cartons : {av['tot_jaun']:.1f}")
-                                envoyer_telegram(msg)
-
-                        # Détection automatique Value Bet avec les cotes du fichier
-                        for lbl, pr, ct in [(f"1 ({dom})", av['p_dom'], c_d), ("Nul", av['p_nul'], c_n), (f"2 ({ext})", av['p_ext'], c_e)]:
-                            if pd.notna(ct) and ct > 1:
-                                ev = (pr * ct) - 1
-                                if ev > 0.05:
-                                    kelly = ((pr * (ct - 1) - (1 - pr)) / (ct - 1)) * fraction_kelly * 100
-                                    st.success(f"🔥 **VALUE BET DÉTECTÉ :** {lbl} @ {ct} (+{ev*100:.1f}%) | Mise conseillée : **{max(0, kelly):.2f}% de ta bankroll**")
-    except Exception as e:
-        st.warning(f"Calendrier temporairement indisponible ({e}). Utilise le Simulateur Manuel.")
-
-# ==================== ONGLET 2 : LIVE ====================
 with onglet_live:
     st.subheader("🎛️ Calculateur Live Multi-Marchés (Au fur et à mesure du match)")
     r1_c1, r1_c2, r1_c3, r1_c4 = st.columns(4)
@@ -279,7 +307,6 @@ with onglet_live:
                  f"• Tirs : {res['tirs_fin']:.1f} | Fautes : {res['faut_fin']:.1f} | Hors-jeu : {res['hj_fin']:.1f}")
         envoyer_telegram(msg_l)
 
-# ==================== ONGLET 3 : SIMULATEUR MANUEL ====================
 with onglet_manuel:
     st.subheader("🎛️ Tester n'importe quelle affiche manuellement")
     ca, cb = st.columns(2)
