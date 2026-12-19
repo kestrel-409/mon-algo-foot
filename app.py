@@ -5,10 +5,66 @@ import requests
 from scipy.stats import poisson
 from datetime import datetime, timedelta
 
-st.set_page_config(page_title="AlgoFoot Pro + Telegram", page_icon="⚽", layout="wide")
-st.title("⚽ AlgoFoot Pro : Calendrier Auto, Live & Telegram")
+st.set_page_config(page_title="AlgoFoot Pro AI", page_icon="🏆", layout="wide")
 
-st.sidebar.header("📲 Alertes Telegram (Optionnel)")
+# --- STYLE VISUEL MODERNE (DARK NEON SPORT) ---
+st.markdown("""
+<style>
+    .stApp {
+        background: linear-gradient(135deg, #0b132b 0%, #1c2541 50%, #0b132b 100%);
+        color: #ffffff;
+    }
+    h1 {
+        background: -webkit-linear-gradient(45deg, #00f5d4, #00bbf9, #fee440);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 800 !important;
+        text-align: center;
+        padding-bottom: 10px;
+    }
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 12px;
+        background-color: rgba(255, 255, 255, 0.05);
+        padding: 8px;
+        border-radius: 15px;
+    }
+    .stTabs [data-baseweb="tab"] {
+        height: 45px;
+        border-radius: 10px;
+        color: #e0e1dd;
+        font-weight: 600;
+    }
+    .stTabs [aria-selected="true"] {
+        background: linear-gradient(90deg, #00bbf9 0%, #00f5d4 100%) !important;
+        color: #0b132b !important;
+        font-weight: 800 !important;
+    }
+    div[data-testid="stExpander"] {
+        background-color: rgba(28, 37, 65, 0.85);
+        border: 1px solid rgba(0, 245, 212, 0.35);
+        border-radius: 15px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        margin-bottom: 12px;
+    }
+    div.stButton > button {
+        background: linear-gradient(90deg, #00bbf9 0%, #00f5d4 100%);
+        color: #0b132b;
+        font-weight: 700;
+        border: none;
+        border-radius: 10px;
+        padding: 8px 16px;
+        transition: transform 0.2s;
+    }
+    div.stButton > button:hover {
+        transform: scale(1.03);
+        color: #000000;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+st.title("🏆 ALGOFOOT PRO AI — PRONOSTICS & LIVE")
+
+st.sidebar.header("📲 Alertes Telegram")
 tg_token = st.sidebar.text_input("Token Bot Telegram", type="password")
 tg_chat_id = st.sidebar.text_input("Ton Chat ID Telegram")
 
@@ -23,19 +79,19 @@ def envoyer_telegram(message):
 
 base_site = "https://www.football-data." + "co.uk/mmz4281/2627/"
 championnats = {
-    "Premier League (Angleterre)": {"csv": base_site + "E0.csv", "espn": "eng.1"},
-    "Ligue 1 (France)": {"csv": base_site + "F1.csv", "espn": "fra.1"},
-    "La Liga (Espagne)": {"csv": base_site + "SP1.csv", "espn": "esp.1"},
-    "Serie A (Italie)": {"csv": base_site + "I1.csv", "espn": "ita.1"},
-    "Bundesliga (Allemagne)": {"csv": base_site + "D1.csv", "espn": "ger.1"},
-    "Liga Portugal": {"csv": base_site + "P1.csv", "espn": "por.1"},
-    "Eredivisie (Pays-Bas)": {"csv": base_site + "N1.csv", "espn": "ned.1"},
-    "Jupiler League (Belgique)": {"csv": base_site + "B1.csv", "espn": "bel.1"}
+    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (Angleterre)": {"csv": base_site + "E0.csv", "espn": "eng.1"},
+    "🇫🇷 Ligue 1 (France)": {"csv": base_site + "F1.csv", "espn": "fra.1"},
+    "🇪🇸 La Liga (Espagne)": {"csv": base_site + "SP1.csv", "espn": "esp.1"},
+    "🇮🇹 Serie A (Italie)": {"csv": base_site + "I1.csv", "espn": "ita.1"},
+    "🇩🇪 Bundesliga (Allemagne)": {"csv": base_site + "D1.csv", "espn": "ger.1"},
+    "🇵🇹 Liga Portugal": {"csv": base_site + "P1.csv", "espn": "por.1"},
+    "🇳🇱 Eredivisie (Pays-Bas)": {"csv": base_site + "N1.csv", "espn": "ned.1"},
+    "🇧🇪 Jupiler League (Belgique)": {"csv": base_site + "B1.csv", "espn": "bel.1"}
 }
 
-choix_ligue = st.sidebar.selectbox("Championnat", list(championnats.keys()))
-poids_forme = st.sidebar.slider("Poids de la forme récente", 0.001, 0.020, 0.006, step=0.001)
-fraction_kelly = st.sidebar.slider("Sécurité mise (Kelly)", 0.1, 0.5, 0.25)
+choix_ligue = st.sidebar.selectbox("🏆 Championnat", list(championnats.keys()))
+poids_forme = st.sidebar.slider("🔥 Poids de la forme récente", 0.001, 0.020, 0.006, step=0.001)
+fraction_kelly = st.sidebar.slider("🛡️ Sécurité mise (Kelly)", 0.1, 0.5, 0.25)
 
 MAPPING_EQUIPES = {
     "Paris Saint-Germain FC": "Paris SG", "Paris Saint-Germain": "Paris SG",
@@ -83,37 +139,28 @@ MAPPING_EQUIPES = {
 
 def normaliser_nom(nom):
     return MAPPING_EQUIPES.get(nom, nom)
-@st.cache_data(ttl=600)
-def charger_calendrier_espn(espn_code):
+@st.cache_data(ttl=180)
+def charger_matchs_par_date(espn_code, date_choisie_str):
     fichiers_saison = {
-        "eng.1": "en.1.json",
-        "fra.1": "fr.1.json",
-        "esp.1": "es.1.json",
-        "ita.1": "it.1.json",
-        "ger.1": "de.1.json",
-        "por.1": "pt.1.json",
-        "ned.1": "nl.1.json",
-        "bel.1": "be.1.json"
+        "eng.1": "en.1.json", "fra.1": "fr.1.json", "esp.1": "es.1.json",
+        "ita.1": "it.1.json", "ger.1": "de.1.json", "por.1": "pt.1.json",
+        "ned.1": "nl.1.json", "bel.1": "be.1.json"
     }
     nom_fichier = fichiers_saison.get(espn_code, "en.1.json")
     hote_gh = "raw.githubusercontent" + ".com"
     url_json = f"https://{hote_gh}/openfootball/football.json/master/2026-27/{nom_fichier}"
     
-    aujourdhui = datetime.now().strftime('%Y-%m-%d')
-    dans_10_jours = (datetime.now() + timedelta(days=10)).strftime('%Y-%m-%d')
     matchs = []
-    
     try:
         res = requests.get(url_json, timeout=10)
         if res.status_code == 200:
             data = res.json()
             for m in data.get('matches', []):
-                date_m = m.get('date', '')
-                if aujourdhui <= date_m <= dans_10_jours:
+                if m.get('date', '') == date_choisie_str:
                     score = m.get('score', {}).get('ft')
                     etat = 'post' if score else 'pre'
                     matchs.append({
-                        'date': f"{date_m} {m.get('time', '')}",
+                        'date': f"{date_choisie_str} {m.get('time', '')}",
                         'statut': "Terminé" if etat == 'post' else "Programmé",
                         'etat': etat,
                         'dom_raw': m.get('team1', ''),
@@ -127,7 +174,7 @@ def charger_calendrier_espn(espn_code):
         pass
     return matchs
 
-@st.cache_data(ttl=3600)
+@st.cache_data(ttl=1800)
 def charger_modele_v4(url_csv, decay):
     df = pd.read_csv(url_csv)
     cols = ['Date', 'HomeTeam', 'AwayTeam', 'FTHG', 'FTAG', 'HS', 'AS', 'HST', 'AST', 'HF', 'AF', 'HC', 'AC', 'HY', 'AY']
@@ -257,42 +304,76 @@ except Exception as e:
     st.stop()
 
 onglet_cal, onglet_live, onglet_manuel = st.tabs([
-    "📅 MATCHS DU JOUR & SEMAINE", 
-    "🔴 CALCULATEUR LIVE (En Direct)", 
+    "📅 MATCHS PAR DATE", 
+    "🔴 CALCULATEUR LIVE", 
     "🎛️ SIMULATEUR MANUEL"
 ])
 
 with onglet_cal:
-    st.subheader(f"📡 Matchs en cours & à venir (10 prochains jours) — {choix_ligue}")
-    matchs_espn = charger_calendrier_espn(championnats[choix_ligue]["espn"])
-    if not matchs_espn:
-        st.info("Aucun match de championnat prévu dans les 10 prochains jours. Utilise le Simulateur Manuel ou change de championnat via la flèche `>>` en haut à gauche.")
+    col_date, col_btn = st.columns([3, 1])
+    jours_noms = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+    options_dates = {}
+    for d in range(-1, 14):
+        dt = datetime.now() + timedelta(days=d)
+        code_date = dt.strftime('%Y-%m-%d')
+        prefixe = "Aujourd'hui" if d == 0 else ("Demain" if d == 1 else ("Hier" if d == -1 else jours_noms[dt.weekday()]))
+        label = f"{prefixe} — {dt.strftime('%d/%m/%Y')}"
+        options_dates[label] = code_date
+
+    choix_label_date = col_date.selectbox("📆 Sélectionne la journée :", list(options_dates.keys()), index=1)
+    date_selectionnee = options_dates[choix_label_date]
+
+    with col_btn:
+        st.write("")
+        st.write("")
+        if st.button("🔄 Actualiser", use_container_width=True):
+            st.cache_data.clear()
+            st.rerun()
+
+    st.markdown(f"### 🏟️ {choix_ligue} — *{choix_label_date}*")
+    matchs_du_jour = charger_matchs_par_date(championnats[choix_ligue]["espn"], date_selectionnee)
+    
+    if not matchs_du_jour:
+        st.info(f"Aucun match de championnat prévu le {choix_label_date} pour {choix_ligue}. Choisis une autre date ci-dessus ou change de championnat à gauche (`>>`).")
     else:
-        for idx_row, m in enumerate(matchs_espn):
+        for idx_row, m in enumerate(matchs_du_jour):
             dom, ext = m['dom'], m['ext']
             av = calculer_avant_match_v4(dom, ext, stats, moy)
-            badge = "🔴 EN DIRECT" if m['etat'] == 'in' else ("✅ TERMINÉ" if m['etat'] == 'post' else "🕒 À VENIR")
-            score_txt = f" [{m['score_d']} - {m['score_e']}]" if m['etat'] != 'pre' else ""
-            titre = f"{badge} | {m['date']} UTC | ⚽ {m['dom_raw']}{score_txt} vs {m['ext_raw']} ({m['statut']})"
+            badge = "✅ TERMINÉ" if m['etat'] == 'post' else "🔥 À VENIR"
+            score_txt = f" [{m['score_d']} - {m['score_e']}]" if m['etat'] == 'post' else ""
+            titre = f"{badge} | {m['date']}  —  ⚽ {m['dom_raw']}{score_txt}  🆚  {m['ext_raw']}"
             
-            with st.expander(titre, expanded=(m['etat'] != 'post')):
+            with st.expander(titre, expanded=True):
                 c1, c2, c3 = st.columns(3)
                 with c1:
-                    st.info(f"⚽ **BUTS & 1N2 (Score : {av['score']})**")
-                    st.write(f"• **1 ({dom}) :** {av['p_dom']*100:.1f}% (Min : {1/av['p_dom']:.2f})")
-                    st.write(f"• **N (Nul) :** {av['p_nul']*100:.1f}% (Min : {1/av['p_nul']:.2f})")
-                    st.write(f"• **2 ({ext}) :** {av['p_ext']*100:.1f}% (Min : {1/av['p_ext']:.2f})")
-                    st.write(f"• **+2.5 buts :** {av['p_ov25']*100:.0f}% | **BTTS :** {av['p_btts']*100:.0f}%")
+                    st.markdown(f"""
+                    <div style="background: rgba(0, 187, 249, 0.15); border-left: 4px solid #00bbf9; padding: 12px; border-radius: 10px;">
+                        <h4 style="color:#00f5d4; margin-top:0;">⚽ BUTS & 1N2 (Score : {av['score']})</h4>
+                        <p>• <b>1 ({dom}) :</b> {av['p_dom']*100:.1f}% <span style="color:#fee440;">(Min : {1/av['p_dom']:.2f})</span><br>
+                        • <b>N (Nul) :</b> {av['p_nul']*100:.1f}% <span style="color:#fee440;">(Min : {1/av['p_nul']:.2f})</span><br>
+                        • <b>2 ({ext}) :</b> {av['p_ext']*100:.1f}% <span style="color:#fee440;">(Min : {1/av['p_ext']:.2f})</span><br>
+                        • <b>+2.5 buts :</b> {av['p_ov25']*100:.0f}% | <b>BTTS :</b> {av['p_btts']*100:.0f}%</p>
+                    </div>
+                    """, unsafe_allow_html=True)
                 with c2:
-                    st.warning(f"🎯 **TIRS & CORNERS**")
-                    st.write(f"• **Tirs totaux :** **{av['tot_tirs']:.1f}** (+24.5 : {av['p_tirs_245']*100:.0f}%)")
-                    st.write(f"• **Tirs cadrés :** **{av['tot_tcad']:.1f}** (+8.5 : {av['p_tcad_85']*100:.0f}%)")
-                    st.write(f"• **Corners :** **{av['tot_corn']:.1f}** (+9.5 : {av['p_corn_95']*100:.0f}%)")
+                    st.markdown(f"""
+                    <div style="background: rgba(0, 245, 212, 0.12); border-left: 4px solid #00f5d4; padding: 12px; border-radius: 10px;">
+                        <h4 style="color:#00f5d4; margin-top:0;">🎯 TIRS & CORNERS</h4>
+                        <p>• <b>Tirs totaux :</b> <b>{av['tot_tirs']:.1f}</b> (+24.5 : {av['p_tirs_245']*100:.0f}%)<br>
+                        • <b>Tirs cadrés :</b> <b>{av['tot_tcad']:.1f}</b> (+8.5 : {av['p_tcad_85']*100:.0f}%)<br>
+                        • <b>Corners :</b> <b>{av['tot_corn']:.1f}</b> (+9.5 : {av['p_corn_95']*100:.0f}%)</p>
+                    </div>
+                    """, unsafe_allow_html=True)
                 with c3:
-                    st.error(f"🟨 **FAUTES & CARTONS**")
-                    st.write(f"• **Fautes :** **{av['tot_faut']:.1f}** (+22.5 : {av['p_faut_225']*100:.0f}%)")
-                    st.write(f"• **Cartons :** **{av['tot_jaun']:.1f}** (+3.5 : {av['p_jaun_35']*100:.0f}%)")
-                    if st.button("📲 Envoyer sur Telegram", key=f"tg_{idx_row}"):
+                    st.markdown(f"""
+                    <div style="background: rgba(254, 228, 64, 0.12); border-left: 4px solid #fee440; padding: 12px; border-radius: 10px;">
+                        <h4 style="color:#fee440; margin-top:0;">🟨 FAUTES & CARTONS</h4>
+                        <p>• <b>Fautes :</b> <b>{av['tot_faut']:.1f}</b> (+22.5 : {av['p_faut_225']*100:.0f}%)<br>
+                        • <b>Cartons :</b> <b>{av['tot_jaun']:.1f}</b> (+3.5 : {av['p_jaun_35']*100:.0f}%)</p>
+                    </div>
+                    """, unsafe_allow_html=True)
+                    st.write("")
+                    if st.button("📲 Envoyer sur Telegram", key=f"tg_{idx_row}", use_container_width=True):
                         msg = (f"⚽ *{m['dom_raw']} vs {m['ext_raw']}* ({m['date']})\n"
                                f"• Score : {av['score']} | +2.5 buts : {av['p_ov25']*100:.0f}%\n"
                                f"• 1N2 : {av['p_dom']*100:.0f}% / {av['p_nul']*100:.0f}% / {av['p_ext']*100:.0f}%\n"
@@ -301,7 +382,7 @@ with onglet_cal:
                         envoyer_telegram(msg)
 
 with onglet_live:
-    st.subheader("🎛️ Calculateur Live Multi-Marchés (Au fur et à mesure du match)")
+    st.subheader("🎛️ Calculateur Live Multi-Marchés")
     r1_c1, r1_c2, r1_c3, r1_c4 = st.columns(4)
     min_j = r1_c1.slider("⏱️ Minute actuelle", 1, 90, 55)
     sc_d = r1_c2.number_input("Buts Domicile", 0, 15, 1)
@@ -322,7 +403,7 @@ with onglet_live:
 
     res = calculer_live_v4(sc_d, sc_e, min_j, tirs_t, tc_d, tc_e, faut_a, corn_a, jaun_a, hj_a, tou_a, r_d, 0)
 
-    st.markdown("### 📈 Projections Fin de Match & Opportunités Live :")
+    st.markdown("### 📈 Projections Fin de Match :")
     col_a, col_b, col_c = st.columns(3)
     with col_a:
         st.info("⚽ **BUTS & TIRS**")
