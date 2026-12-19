@@ -15,18 +15,20 @@ tg_chat_id = st.sidebar.text_input("Ton Chat ID Telegram")
 
 def envoyer_telegram(message):
     if tg_token and tg_chat_id:
-        url = f"https://telegram.org{tg_token}/sendMessage"
+        base_tg = "https://api." + "telegram.org/bot"
+        url = f"{base_tg}{tg_token}/sendMessage"
         requests.post(url, data={"chat_id": tg_chat_id, "text": message, "parse_mode": "Markdown"})
         st.toast("✅ Pronostic envoyé sur ton Telegram !")
     else:
         st.sidebar.warning("⚠️ Renseigne ton Token et Chat ID Telegram à gauche.")
 
+base_csv = "https://www.football-data." + "co.uk/mmz4281/2627/"
 championnats = {
-    "Ligue 1 (France)": {"csv": "https://football-data.co.uk", "api_odds": "soccer_france_ligue_one"},
-    "Premier League (Angleterre)": {"csv": "https://football-data.co.uk", "api_odds": "soccer_epl"},
-    "La Liga (Espagne)": {"csv": "https://football-data.co.uk", "api_odds": "soccer_spain_la_liga"},
-    "Serie A (Italie)": {"csv": "https://football-data.co.uk", "api_odds": "soccer_italy_serie_a"},
-    "Bundesliga (Allemagne)": {"csv": "https://football-data.co.uk", "api_odds": "soccer_germany_bundesliga"}
+    "Ligue 1 (France)": {"csv": base_csv + "F1.csv", "api_odds": "soccer_france_ligue_one"},
+    "Premier League (Angleterre)": {"csv": base_csv + "E0.csv", "api_odds": "soccer_epl"},
+    "La Liga (Espagne)": {"csv": base_csv + "SP1.csv", "api_odds": "soccer_spain_la_liga"},
+    "Serie A (Italie)": {"csv": base_csv + "I1.csv", "api_odds": "soccer_italy_serie_a"},
+    "Bundesliga (Allemagne)": {"csv": base_csv + "D1.csv", "api_odds": "soccer_germany_bundesliga"}
 }
 
 choix_ligue = st.sidebar.selectbox("Championnat", list(championnats.keys()))
@@ -175,8 +177,8 @@ def calculer_live_v4(sc_d, sc_e, minute, tirs_tot, tcad_d, tcad_e, faut_act, cor
     }
 try:
     stats, moy = charger_modele_v4(championnats[choix_ligue]["csv"], poids_forme)
-except Exception:
-    st.error("Erreur de chargement des données de la saison.")
+except Exception as e:
+    st.error(f"Erreur de chargement des données de la saison : {e}")
     st.stop()
 
 onglet_pre, onglet_live = st.tabs(["📅 AVANT-MATCH (Toutes Stats)", "🔴 CALCULATEUR & SCANNER LIVE"])
@@ -229,7 +231,8 @@ with onglet_pre:
     if odds_api_key:
         st.divider()
         st.subheader(f"📡 Détecteur Automatique de Value Bets ({choix_ligue})")
-        url_odds = f"https://the-odds-api.com{championnats[choix_ligue]['api_odds']}/odds/"
+        base_odds = "https://api." + "https://the-odds-api.com"
+        url_odds = f"{base_odds}{championnats[choix_ligue]['api_odds']}/odds/"
         res = requests.get(url_odds, params={'apiKey': odds_api_key, 'regions': 'eu', 'markets': 'h2h', 'oddsFormat': 'decimal'})
         if res.status_code == 200:
             for m in res.json():
@@ -296,7 +299,8 @@ with onglet_live:
     if live_api_key:
         st.divider()
         if st.button("🔄 Scanner les scores en direct (API-Football)", type="primary"):
-            r = requests.get("https://api-sports.io", headers={'x-apisports-key': live_api_key})
+            url_live = "https://v3.football." + "api-sports.io/fixtures?live=all"
+            r = requests.get(url_live, headers={'x-apisports-key': live_api_key})
             if r.status_code == 200:
                 for m in r.json().get('response', []):
                     st.write(f"⏱️ **{m['fixture']['status']['elapsed']}'** | {m['teams']['home']['name']} **{m['goals']['home']} - {m['goals']['away']}** {m['teams']['away']['name']} ({m['league']['name']})")
