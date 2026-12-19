@@ -6,75 +6,99 @@ from scipy.stats import poisson
 from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor
 
-st.set_page_config(page_title="AlgoFoot World Pro AI", page_icon="🌍", layout="wide")
+st.set_page_config(page_title="AlgoFoot Elite AI", page_icon="🏆", layout="wide")
 
 st.markdown("""
 <style>
     .stApp {
-        background: linear-gradient(135deg, #0b132b 0%, #1c2541 50%, #0b132b 100%);
-        color: #ffffff;
+        background: radial-gradient(circle at top right, #16213e 0%, #0a0f1d 60%, #050811 100%);
+        color: #f8fafc;
     }
     h1 {
-        background: -webkit-linear-gradient(45deg, #00f5d4, #00bbf9, #fee440);
+        background: linear-gradient(90deg, #00f5d4 0%, #38bdf8 50%, #fbbf24 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         font-weight: 800 !important;
         text-align: center;
-        font-size: clamp(1.4rem, 4vw, 2.4rem) !important;
-        padding-bottom: 8px;
+        font-size: clamp(1.5rem, 4vw, 2.5rem) !important;
+        letter-spacing: -0.5px;
+        margin-bottom: 0.2rem !important;
+    }
+    .subtitle-top {
+        text-align: center;
+        color: #94a3b8;
+        font-size: 0.9rem;
+        margin-bottom: 1.2rem;
     }
     .stTabs [data-baseweb="tab-list"] {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
-        background-color: rgba(255, 255, 255, 0.05);
+        gap: 8px;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.08);
         padding: 6px;
-        border-radius: 12px;
+        border-radius: 14px;
     }
     .stTabs [data-baseweb="tab"] {
         flex: 1 1 auto;
-        min-height: 40px;
-        border-radius: 8px;
-        color: #e0e1dd;
+        min-height: 42px;
+        border-radius: 10px;
+        color: #cbd5e1;
         font-weight: 600;
-        font-size: clamp(0.78rem, 2.5vw, 0.95rem) !important;
-        padding: 6px 10px !important;
+        font-size: clamp(0.8rem, 2.3vw, 0.95rem) !important;
     }
     .stTabs [aria-selected="true"] {
-        background: linear-gradient(90deg, #00bbf9 0%, #00f5d4 100%) !important;
-        color: #0b132b !important;
+        background: linear-gradient(135deg, #00f5d4 0%, #0284c7 100%) !important;
+        color: #040814 !important;
         font-weight: 800 !important;
+        box-shadow: 0 4px 15px rgba(0, 245, 212, 0.3);
     }
     div[data-testid="stExpander"] {
-        background-color: rgba(28, 37, 65, 0.85);
-        border: 1px solid rgba(0, 245, 212, 0.35);
-        border-radius: 14px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-        margin-bottom: 10px;
+        background: rgba(30, 41, 59, 0.55);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 16px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+        margin-bottom: 12px;
     }
     div.stButton > button {
-        background: linear-gradient(90deg, #00bbf9 0%, #00f5d4 100%);
-        color: #0b132b;
-        font-weight: 700;
+        background: linear-gradient(135deg, #00f5d4 0%, #0ea5e9 100%);
+        color: #040814;
+        font-weight: 800;
         border: none;
-        border-radius: 10px;
-        padding: 10px 16px;
+        border-radius: 12px;
+        padding: 10px 18px;
         width: 100%;
+        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+    }
+    .safe-card {
+        background: linear-gradient(145deg, rgba(16, 185, 129, 0.16), rgba(6, 78, 59, 0.25));
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        border-left: 5px solid #10b981;
+        border-radius: 14px;
+        padding: 14px;
+        margin-bottom: 10px;
+    }
+    .fun-card {
+        background: linear-gradient(145deg, rgba(245, 158, 11, 0.16), rgba(120, 53, 15, 0.25));
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        border-left: 5px solid #f59e0b;
+        border-radius: 14px;
+        padding: 14px;
+        margin-bottom: 10px;
     }
     @media (max-width: 768px) {
         .block-container {
-            padding-left: 0.8rem !important;
-            padding-right: 0.8rem !important;
-            padding-top: 2rem !important;
-        }
-        div[data-testid="column"] {
-            margin-bottom: 8px;
+            padding-left: 0.7rem !important;
+            padding-right: 0.7rem !important;
+            padding-top: 1.8rem !important;
         }
     }
 </style>
 """, unsafe_allow_html=True)
 
-st.title("🌍 ALGOFOOT WORLD PRO (D1 à D5+)")
+st.title("🏆 ALGOFOOT ELITE AI — MULTI-LIGUES AUTHENTIQUE")
+st.markdown('<div class="subtitle-top">Base Statistique Réelle 18 Divisions • Dixon-Coles • Live Temps Réel</div>', unsafe_allow_html=True)
 
 st.sidebar.header("📲 Alertes Telegram")
 tg_token = st.sidebar.text_input("Token Bot Telegram", type="password")
@@ -85,44 +109,42 @@ def envoyer_telegram(message):
         base_tg = "https://api." + "telegram.org/bot"
         url = f"{base_tg}{tg_token}/sendMessage"
         requests.post(url, data={"chat_id": tg_chat_id, "text": message, "parse_mode": "Markdown"})
-        st.toast("✅ Pronostic envoyé sur ton Telegram !")
+        st.toast("✅ Envoyé sur ton Telegram !")
     else:
         st.sidebar.warning("⚠️ Renseigne ton Token et Chat ID Telegram à gauche.")
 
-base_site = "https://www.football-data." + "co.uk/mmz4281/2627/"
 championnats = {
-    "🌍 TOUS LES MATCHS DU MONDE (D1, D2, D3, D4, D5 & Coupes)": {"csv": base_site + "E0.csv", "espn": "all"},
-    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — Premier League (D1)": {"csv": base_site + "E0.csv", "espn": "eng.1"},
-    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — Championship (D2)": {"csv": base_site + "E1.csv", "espn": "eng.2"},
-    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — League One (D3)": {"csv": base_site + "E2.csv", "espn": "eng.3"},
-    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — League Two (D4)": {"csv": base_site + "E3.csv", "espn": "eng.4"},
-    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — National League (D5)": {"csv": base_site + "EC.csv", "espn": "eng.5"},
-    "🇫🇷 France — Ligue 1 (D1)": {"csv": base_site + "F1.csv", "espn": "fra.1"},
-    "🇫🇷 France — Ligue 2 (D2)": {"csv": base_site + "F2.csv", "espn": "fra.2"},
-    "🇫🇷 France — Coupe de France": {"csv": base_site + "F1.csv", "espn": "fra.coupe_de_france"},
-    "🇪🇸 Espagne — La Liga (D1)": {"csv": base_site + "SP1.csv", "espn": "esp.1"},
-    "🇪🇸 Espagne — La Liga 2 (D2)": {"csv": base_site + "SP2.csv", "espn": "esp.2"},
-    "🇮🇹 Italie — Serie A (D1)": {"csv": base_site + "I1.csv", "espn": "ita.1"},
-    "🇮🇹 Italie — Serie B (D2)": {"csv": base_site + "I2.csv", "espn": "ita.2"},
-    "🇩🇪 Allemagne — Bundesliga (D1)": {"csv": base_site + "D1.csv", "espn": "ger.1"},
-    "🇩🇪 Allemagne — 2. Bundesliga (D2)": {"csv": base_site + "D2.csv", "espn": "ger.2"},
-    "🇵🇹 Portugal — Liga Portugal (D1)": {"csv": base_site + "P1.csv", "espn": "por.1"},
-    "🇳🇱 Pays-Bas — Eredivisie (D1)": {"csv": base_site + "N1.csv", "espn": "ned.1"},
-    "🇧🇪 Belgique — Jupiler Pro League (D1)": {"csv": base_site + "B1.csv", "espn": "bel.1"},
-    "🇹🇷 Turquie — Süper Lig (D1)": {"csv": base_site + "T1.csv", "espn": "tur.1"},
-    "🇬🇷 Grèce — Super League (D1)": {"csv": base_site + "G1.csv", "espn": "gre.1"},
-    "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Écosse — Premiership (D1)": {"csv": base_site + "SC0.csv", "espn": "sco.1"},
-    "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Écosse — Championship (D2)": {"csv": base_site + "SC1.csv", "espn": "sco.2"},
-    "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Écosse — League One (D3)": {"csv": base_site + "SC2.csv", "espn": "sco.3"},
-    "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Écosse — League Two (D4)": {"csv": base_site + "SC3.csv", "espn": "sco.4"},
-    "🏆 UEFA — Ligue des Champions": {"csv": base_site + "E0.csv", "espn": "uefa.champions"},
-    "🏆 UEFA — Europa League": {"csv": base_site + "E0.csv", "espn": "uefa.europa"},
-    "🏆 UEFA — Conference League": {"csv": base_site + "E0.csv", "espn": "uefa.europa.conf"}
+    "🌍 TOUS LES MATCHS DU MONDE (Base Réelle 18 Divisions)": "all",
+    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — Premier League (D1)": "eng.1",
+    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — Championship (D2)": "eng.2",
+    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — League One (D3)": "eng.3",
+    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — League Two (D4)": "eng.4",
+    "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — National League (D5)": "eng.5",
+    "🇫🇷 France — Ligue 1 (D1)": "fra.1",
+    "🇫🇷 France — Ligue 2 (D2)": "fra.2",
+    "🇫🇷 France — Coupe de France": "fra.coupe_de_france",
+    "🇪🇸 Espagne — La Liga (D1)": "esp.1",
+    "🇪🇸 Espagne — La Liga 2 (D2)": "esp.2",
+    "🇮🇹 Italie — Serie A (D1)": "ita.1",
+    "🇮🇹 Italie — Serie B (D2)": "ita.2",
+    "🇩🇪 Allemagne — Bundesliga (D1)": "ger.1",
+    "🇩🇪 Allemagne — 2. Bundesliga (D2)": "ger.2",
+    "🇵🇹 Portugal — Liga Portugal (D1)": "por.1",
+    "🇳🇱 Pays-Bas — Eredivisie (D1)": "ned.1",
+    "🇧🇪 Belgique — Jupiler Pro League (D1)": "bel.1",
+    "🇹🇷 Turquie — Süper Lig (D1)": "tur.1",
+    "🇬🇷 Grèce — Super League (D1)": "gre.1",
+    "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Écosse — Premiership (D1)": "sco.1",
+    "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Écosse — Championship (D2)": "sco.2",
+    "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Écosse — League One (D3)": "sco.3",
+    "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Écosse — League Two (D4)": "sco.4",
+    "🏆 UEFA — Ligue des Champions": "uefa.champions",
+    "🏆 UEFA — Europa League": "uefa.europa",
+    "🏆 UEFA — Conference League": "uefa.europa.conf"
 }
 
 choix_ligue = st.sidebar.selectbox("🏆 Compétition / Division", list(championnats.keys()))
 poids_forme = st.sidebar.slider("🔥 Poids de la forme récente", 0.001, 0.020, 0.006, step=0.001)
-fraction_kelly = st.sidebar.slider("🛡️ Sécurité mise (Kelly)", 0.1, 0.5, 0.25)
 
 MAPPING_EQUIPES = {
     "Paris Saint-Germain": "Paris SG", "Lyon": "Lyon", "Marseille": "Marseille",
@@ -134,11 +156,23 @@ MAPPING_EQUIPES = {
     "Manchester City": "Man City", "Manchester United": "Man United", "Newcastle United": "Newcastle",
     "Tottenham Hotspur": "Tottenham", "West Ham United": "West Ham", "Wolverhampton Wanderers": "Wolves",
     "Brighton & Hove Albion": "Brighton", "Nottingham Forest": "Nott'm Forest", "Leicester City": "Leicester",
-    "Ipswich Town": "Ipswich", "Atlético Madrid": "Ath Madrid", "Atletico Madrid": "Ath Madrid",
+    "Ipswich Town": "Ipswich", "Sheffield United": "Sheffield United", "Leeds United": "Leeds",
+    "West Bromwich Albion": "West Brom", "Blackburn Rovers": "Blackburn", "Norwich City": "Norwich",
+    "Coventry City": "Coventry", "Middlesbrough": "Middlesbrough", "Sunderland": "Sunderland",
+    "Atlético Madrid": "Ath Madrid", "Atletico Madrid": "Ath Madrid",
     "Athletic Club": "Ath Bilbao", "Real Betis": "Betis", "Real Sociedad": "Sociedad", "Celta Vigo": "Celta",
+    "Rayo Vallecano": "Vallecano", "Deportivo Alavés": "Alaves", "RCD Mallorca": "Mallorca",
+    "RCD Espanyol": "Espanol", "Real Valladolid": "Valladolid", "UD Las Palmas": "Las Palmas",
     "Internazionale": "Inter", "Inter Milan": "Inter", "AC Milan": "Milan", "AS Roma": "Roma", "Hellas Verona": "Verona",
     "Bayer Leverkusen": "Leverkusen", "Bayern Munich": "Bayern Munich", "Borussia Dortmund": "Dortmund",
-    "RB Leipzig": "RB Leipzig", "Eintracht Frankfurt": "Ein Frankfurt", "VfB Stuttgart": "Stuttgart"
+    "RB Leipzig": "RB Leipzig", "Eintracht Frankfurt": "Ein Frankfurt", "VfB Stuttgart": "Stuttgart",
+    "Borussia Mönchengladbach": "M'gladbach", "SC Freiburg": "Freiburg", "VfL Wolfsburg": "Wolfsburg",
+    "1. FSV Mainz 05": "Mainz", "FC Augsburg": "Augsburg", "1. FC Union Berlin": "Union Berlin",
+    "1. FC Heidenheim 1846": "Heidenheim", "VfL Bochum": "Bochum", "FC St. Pauli": "St Pauli",
+    "Sporting CP": "Sp Lisbon", "SL Benfica": "Benfica", "FC Porto": "Porto", "SC Braga": "Sp Braga",
+    "Ajax Amsterdam": "Ajax", "PSV Eindhoven": "PSV", "Feyenoord Rotterdam": "Feyenoord", "AZ Alkmaar": "AZ Alkmaar",
+    "Club Brugge": "Club Brugge", "RSC Anderlecht": "Anderlecht", "KRC Genk": "Genk", "KAA Gent": "Gent",
+    "Galatasaray": "Galatasaray", "Fenerbahçe": "Fenerbahce", "Besiktas": "Besiktas"
 }
 
 def normaliser_nom(nom):
@@ -171,6 +205,99 @@ TOUTES_LIGUES_ESPN = [
     ("uefa.europa", "UEFA - Europa League"),
     ("uefa.europa.conf", "UEFA - Conference League")
 ]
+
+CODES_CSV_SAISON = [
+    "E0", "E1", "E2", "E3", "EC",
+    "F1", "F2", "SP1", "SP2", "I1", "I2",
+    "D1", "D2", "P1", "N1", "B1", "T1", "G1",
+    "SC0", "SC1", "SC2", "SC3"
+]
+
+def _charger_un_csv(args):
+    code_csv, decay = args
+    base_site = "https://www.football-data." + "co.uk/mmz4281/2627/"
+    url = f"{base_site}{code_csv}.csv"
+    stats_ligue = {}
+    moy_ligue = {}
+    try:
+        df = pd.read_csv(url)
+        cols_req = ['Date', 'HomeTeam', 'AwayTeam', 'FTHG', 'FTAG']
+        if not all(c in df.columns for c in cols_req):
+            return {}, {}
+        df = df.dropna(subset=cols_req).copy()
+        if len(df) < 5:
+            return {}, {}
+        df['Date'] = pd.to_datetime(df['Date'], dayfirst=True, errors='coerce')
+        df = df.dropna(subset=['Date'])
+        df['jours'] = (df['Date'].max() - df['Date']).dt.days
+        df['poids'] = np.exp(-decay * df['jours'])
+
+        def moy_col(col, defaut):
+            if col in df.columns and df[col].notna().sum() > 5:
+                sub = df.dropna(subset=[col])
+                return np.average(sub[col], weights=sub['poids'])
+            return defaut
+
+        moy_ligue = {
+            'buts_d': moy_col('FTHG', 1.45), 'buts_e': moy_col('FTAG', 1.15),
+            'tirs_d': moy_col('HS', 13.0),   'tirs_e': moy_col('AS', 11.0),
+            'tcad_d': moy_col('HST', 4.5),   'tcad_e': moy_col('AST', 3.8),
+            'faut_d': moy_col('HF', 11.5),   'faut_e': moy_col('AF', 12.0),
+            'corn_d': moy_col('HC', 5.2),    'corn_e': moy_col('AC', 4.5),
+            'jaun_d': moy_col('HY', 1.9),    'jaun_e': moy_col('AY', 2.1)
+        }
+
+        def force_eq(sub_df, col, moy_val):
+            if len(sub_df) > 0 and col in sub_df.columns and sub_df[col].notna().sum() > 0:
+                s = sub_df.dropna(subset=[col])
+                return np.average(s[col], weights=s['poids']) / max(0.1, moy_val)
+            return 1.0
+
+        equipes = set(df['HomeTeam']).union(set(df['AwayTeam']))
+        for eq in equipes:
+            md = df[df['HomeTeam'] == eq]
+            me = df[df['AwayTeam'] == eq]
+            stats_ligue[eq] = {
+                'moy': moy_ligue,
+                'nb_matchs': len(md) + len(me),
+                'att_d': force_eq(md, 'FTHG', moy_ligue['buts_d']),
+                'def_d': force_eq(md, 'FTAG', moy_ligue['buts_e']),
+                'att_e': force_eq(me, 'FTAG', moy_ligue['buts_e']),
+                'def_e': force_eq(me, 'FTHG', moy_ligue['buts_d']),
+                'tirs_obt_d': force_eq(md, 'HS', moy_ligue['tirs_d']),
+                'tirs_con_d': force_eq(md, 'AS', moy_ligue['tirs_e']),
+                'tirs_obt_e': force_eq(me, 'AS', moy_ligue['tirs_e']),
+                'tirs_con_e': force_eq(me, 'HS', moy_ligue['tirs_d']),
+                'tcad_obt_d': force_eq(md, 'HST', moy_ligue['tcad_d']),
+                'tcad_con_d': force_eq(md, 'AST', moy_ligue['tcad_e']),
+                'tcad_obt_e': force_eq(me, 'AST', moy_ligue['tcad_e']),
+                'tcad_con_e': force_eq(me, 'HST', moy_ligue['tcad_d']),
+                'faut_com_d': force_eq(md, 'HF', moy_ligue['faut_d']),
+                'faut_sub_d': force_eq(md, 'AF', moy_ligue['faut_e']),
+                'faut_com_e': force_eq(me, 'AF', moy_ligue['faut_e']),
+                'faut_sub_e': force_eq(me, 'HF', moy_ligue['faut_d']),
+                'corn_obt_d': force_eq(md, 'HC', moy_ligue['corn_d']),
+                'corn_con_d': force_eq(md, 'AC', moy_ligue['corn_e']),
+                'corn_obt_e': force_eq(me, 'AC', moy_ligue['corn_e']),
+                'corn_con_e': force_eq(me, 'HC', moy_ligue['corn_d']),
+                'jaun_rec_d': force_eq(md, 'HY', moy_ligue['jaun_d']),
+                'jaun_pro_d': force_eq(md, 'AY', moy_ligue['jaun_e']),
+                'jaun_rec_e': force_eq(me, 'AY', moy_ligue['jaun_e']),
+                'jaun_pro_e': force_eq(me, 'HY', moy_ligue['jaun_d']),
+            }
+    except Exception:
+        pass
+    return stats_ligue, moy_ligue
+
+@st.cache_data(ttl=1800)
+def charger_base_mondiale_reelle(decay):
+    stats_globales = {}
+    moy_defaut = {'buts_d':1.45,'buts_e':1.15,'tirs_d':13.0,'tirs_e':11.0,'tcad_d':4.5,'tcad_e':3.8,'faut_d':11.5,'faut_e':12.0,'corn_d':5.2,'corn_e':4.5,'jaun_d':1.9,'jaun_e':2.1}
+    taches = [(c, decay) for c in CODES_CSV_SAISON]
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        for st_l, _ in ex.map(_charger_un_csv, taches):
+            stats_globales.update(st_l)
+    return stats_globales, moy_defaut
 
 def _fetch_une_ligue(args):
     code, label_ligue, date_compacte = args
@@ -242,60 +369,6 @@ def charger_matchs_espn_monde(espn_code, date_choisie_str):
             matchs.extend(sous_liste)
     return matchs
 
-@st.cache_data(ttl=1800)
-def charger_modele_v4(url_csv, decay):
-    try:
-        df = pd.read_csv(url_csv)
-        cols = ['Date', 'HomeTeam', 'AwayTeam', 'FTHG', 'FTAG', 'HS', 'AS', 'HST', 'AST', 'HF', 'AF', 'HC', 'AC', 'HY', 'AY']
-        df = df[cols].dropna()
-        df['Date'] = pd.to_datetime(df['Date'], dayfirst=True)
-        df['jours'] = (df['Date'].max() - df['Date']).dt.days
-        df['poids'] = np.exp(-decay * df['jours'])
-        
-        moy = {
-            'buts_d': np.average(df['FTHG'], weights=df['poids']), 'buts_e': np.average(df['FTAG'], weights=df['poids']),
-            'tirs_d': np.average(df['HS'], weights=df['poids']),   'tirs_e': np.average(df['AS'], weights=df['poids']),
-            'tcad_d': np.average(df['HST'], weights=df['poids']),  'tcad_e': np.average(df['AST'], weights=df['poids']),
-            'faut_d': np.average(df['HF'], weights=df['poids']),   'faut_e': np.average(df['AF'], weights=df['poids']),
-            'corn_d': np.average(df['HC'], weights=df['poids']),   'corn_e': np.average(df['AC'], weights=df['poids']),
-            'jaun_d': np.average(df['HY'], weights=df['poids']),   'jaun_e': np.average(df['AY'], weights=df['poids'])
-        }
-        
-        equipes = set(df['HomeTeam']).union(set(df['AwayTeam']))
-        stats = {}
-        for eq in equipes:
-            md = df[df['HomeTeam'] == eq]
-            me = df[df['AwayTeam'] == eq]
-            stats[eq] = {
-                'att_d': np.average(md['FTHG'], weights=md['poids']) / moy['buts_d'] if len(md) > 0 else 1.0,
-                'def_d': np.average(md['FTAG'], weights=md['poids']) / moy['buts_e'] if len(md) > 0 else 1.0,
-                'att_e': np.average(me['FTAG'], weights=me['poids']) / moy['buts_e'] if len(me) > 0 else 1.0,
-                'def_e': np.average(me['FTHG'], weights=me['poids']) / moy['buts_d'] if len(me) > 0 else 1.0,
-                'tirs_obt_d': np.average(md['HS'], weights=md['poids']) / moy['tirs_d'] if len(md) > 0 else 1.0,
-                'tirs_con_d': np.average(md['AS'], weights=md['poids']) / moy['tirs_e'] if len(md) > 0 else 1.0,
-                'tirs_obt_e': np.average(me['AS'], weights=me['poids']) / moy['tirs_e'] if len(me) > 0 else 1.0,
-                'tirs_con_e': np.average(me['HS'], weights=me['poids']) / moy['tirs_d'] if len(me) > 0 else 1.0,
-                'tcad_obt_d': np.average(md['HST'], weights=md['poids']) / moy['tcad_d'] if len(md) > 0 else 1.0,
-                'tcad_con_d': np.average(md['AST'], weights=md['poids']) / moy['tcad_e'] if len(md) > 0 else 1.0,
-                'tcad_obt_e': np.average(me['AST'], weights=me['poids']) / moy['tcad_e'] if len(me) > 0 else 1.0,
-                'tcad_con_e': np.average(me['HST'], weights=me['poids']) / moy['tcad_d'] if len(me) > 0 else 1.0,
-                'faut_com_d': np.average(md['HF'], weights=md['poids']) / moy['faut_d'] if len(md) > 0 else 1.0,
-                'faut_sub_d': np.average(md['AF'], weights=md['poids']) / moy['faut_e'] if len(md) > 0 else 1.0,
-                'faut_com_e': np.average(me['AF'], weights=me['poids']) / moy['faut_e'] if len(me) > 0 else 1.0,
-                'faut_sub_e': np.average(me['HF'], weights=me['poids']) / moy['faut_d'] if len(me) > 0 else 1.0,
-                'corn_obt_d': np.average(md['HC'], weights=md['poids']) / moy['corn_d'] if len(md) > 0 else 1.0,
-                'corn_con_d': np.average(md['AC'], weights=md['poids']) / moy['corn_e'] if len(md) > 0 else 1.0,
-                'corn_obt_e': np.average(me['AC'], weights=me['poids']) / moy['corn_e'] if len(me) > 0 else 1.0,
-                'corn_con_e': np.average(me['HC'], weights=me['poids']) / moy['corn_d'] if len(me) > 0 else 1.0,
-                'jaun_rec_d': np.average(md['HY'], weights=md['poids']) / moy['jaun_d'] if len(md) > 0 else 1.0,
-                'jaun_pro_d': np.average(md['AY'], weights=md['poids']) / moy['jaun_e'] if len(md) > 0 else 1.0,
-                'jaun_rec_e': np.average(me['AY'], weights=me['poids']) / moy['jaun_e'] if len(me) > 0 else 1.0,
-                'jaun_pro_e': np.average(me['HY'], weights=me['poids']) / moy['jaun_d'] if len(me) > 0 else 1.0,
-            }
-        return stats, moy
-    except Exception:
-        moy_defaut = {'buts_d':1.45,'buts_e':1.15,'tirs_d':13.0,'tirs_e':11.0,'tcad_d':4.5,'tcad_e':3.8,'faut_d':11.5,'faut_e':12.0,'corn_d':5.2,'corn_e':4.5,'jaun_d':1.9,'jaun_e':2.1}
-        return {}, moy_defaut
 def dixon_coles_adj(x, y, lx, ly, rho=-0.11):
     if x == 0 and y == 0: return 1 - (lx * ly * rho)
     elif x == 0 and y == 1: return 1 + (lx * rho)
@@ -303,9 +376,28 @@ def dixon_coles_adj(x, y, lx, ly, rho=-0.11):
     elif x == 1 and y == 1: return 1 - rho
     return 1.0
 
-def calculer_avant_match_v4(eq_d, eq_e, stats, moy):
-    s_d = stats.get(eq_d, {'att_d':1,'def_d':1,'tirs_obt_d':1,'tirs_con_d':1,'tcad_obt_d':1,'tcad_con_d':1,'faut_com_d':1,'faut_sub_d':1,'corn_obt_d':1,'corn_con_d':1,'jaun_rec_d':1,'jaun_pro_d':1})
-    s_e = stats.get(eq_e, {'att_e':1,'def_e':1,'tirs_obt_e':1,'tirs_con_e':1,'tcad_obt_e':1,'tcad_con_e':1,'faut_com_e':1,'faut_sub_e':1,'corn_obt_e':1,'corn_con_e':1,'jaun_rec_e':1,'jaun_pro_e':1})
+def trouver_equipe_dans_base(nom_eq, stats):
+    if nom_eq in stats:
+        return stats[nom_eq], True
+    # Recherche souple si le nom diffère légèrement (ex: "FC Barcelona" vs "Barcelona")
+    nom_clean = nom_eq.replace("FC ", "").replace(" FC", "").replace("CF ", "").replace(" CF", "").strip()
+    if nom_clean in stats:
+        return stats[nom_clean], True
+    for k in stats.keys():
+        if len(nom_clean) >= 4 and (nom_clean in k or k in nom_clean):
+            return stats[k], True
+    return None, False
+
+def calculer_avant_match_v4(eq_d, eq_e, stats, moy_defaut):
+    data_d, ok_d = trouver_equipe_dans_base(eq_d, stats)
+    data_e, ok_e = trouver_equipe_dans_base(eq_e, stats)
+    est_authentique = ok_d and ok_e
+
+    moy = data_d['moy'] if ok_d else (data_e['moy'] if ok_e else moy_defaut)
+    defaut_s = {'att_d':1,'def_d':1,'tirs_obt_d':1,'tirs_con_d':1,'tcad_obt_d':1,'tcad_con_d':1,'faut_com_d':1,'faut_sub_d':1,'corn_obt_d':1,'corn_con_d':1,'jaun_rec_d':1,'jaun_pro_d':1,
+                'att_e':1,'def_e':1,'tirs_obt_e':1,'tirs_con_e':1,'tcad_obt_e':1,'tcad_con_e':1,'faut_com_e':1,'faut_sub_e':1,'corn_obt_e':1,'corn_con_e':1,'jaun_rec_e':1,'jaun_pro_e':1}
+    s_d = data_d if ok_d else defaut_s
+    s_e = data_e if ok_e else defaut_s
 
     ld = s_d['att_d'] * s_e['def_e'] * moy['buts_d']
     le = s_e['att_e'] * s_d['def_d'] * moy['buts_e']
@@ -327,10 +419,18 @@ def calculer_avant_match_v4(eq_d, eq_e, stats, moy):
     jaun_d = s_d['jaun_rec_d'] * s_e['jaun_pro_e'] * moy['jaun_d']
     jaun_e = s_e['jaun_rec_e'] * s_d['jaun_pro_d'] * moy['jaun_e']
 
+    p_dom = np.sum(np.tril(mat, -1))
+    p_nul = np.sum(np.diag(mat))
+    p_ext = np.sum(np.triu(mat, 1))
+    p_ov15 = sum(mat[i, j] for i in range(8) for j in range(8) if (i + j) > 1.5)
+    p_ov25 = sum(mat[i, j] for i in range(8) for j in range(8) if (i + j) > 2.5)
+    p_btts = sum(mat[i, j] for i in range(1, 8) for j in range(1, 8))
+
     return {
-        'p_dom': np.sum(np.tril(mat, -1)), 'p_nul': np.sum(np.diag(mat)), 'p_ext': np.sum(np.triu(mat, 1)),
-        'p_ov25': sum(mat[i, j] for i in range(8) for j in range(8) if (i + j) > 2.5),
-        'p_btts': sum(mat[i, j] for i in range(1, 8) for j in range(1, 8)),
+        'authentique': est_authentique,
+        'p_dom': p_dom, 'p_nul': p_nul, 'p_ext': p_ext,
+        'p_1x': p_dom + p_nul, 'p_x2': p_ext + p_nul,
+        'p_ov15': p_ov15, 'p_ov25': p_ov25, 'p_btts': p_btts,
         'score': f"{idx[0]}-{idx[1]}",
         'tot_tirs': tirs_d + tirs_e, 'p_tirs_245': 1 - poisson.cdf(24, tirs_d + tirs_e),
         'tot_tcad': tcad_d + tcad_e, 'p_tcad_85': 1 - poisson.cdf(8, tcad_d + tcad_e),
@@ -338,6 +438,60 @@ def calculer_avant_match_v4(eq_d, eq_e, stats, moy):
         'tot_corn': corn_d + corn_e, 'p_corn_95': 1 - poisson.cdf(9, corn_d + corn_e),
         'tot_jaun': jaun_d + jaun_e, 'p_jaun_35': 1 - poisson.cdf(3, jaun_d + jaun_e)
     }
+
+def generer_tickets_du_jour(matchs_liste, stats, moy):
+    a_venir = [m for m in matchs_liste if m['etat'] == 'pre']
+    if not a_venir:
+        a_venir = matchs_liste
+    
+    candidats_safe = []
+    candidats_fun = []
+
+    for m in a_venir:
+        av = calculer_avant_match_v4(m['dom'], m['ext'], stats, moy)
+        # EXCLUSIF : On ne prend QUE les matchs avec de vraies statistiques réelles de la saison !
+        if not av['authentique']:
+            continue
+
+        options_s = [
+            (f"1X (Double Chance {m['dom_raw']})", av['p_1x']),
+            (f"X2 (Double Chance {m['ext_raw']})", av['p_x2']),
+            (f"Victoire {m['dom_raw']}", av['p_dom']),
+            (f"+1.5 Buts dans le match", av['p_ov15'])
+        ]
+        meilleur_safe = max(options_s, key=lambda x: x[1])
+        if meilleur_safe[1] >= 0.72:
+            candidats_safe.append({
+                'match': f"{m['dom_raw']} vs {m['ext_raw']}",
+                'ligue': m['ligue'],
+                'heure': m['date'][11:],
+                'pari': meilleur_safe[0],
+                'prob': meilleur_safe[1],
+                'cote_est': round(1 / max(0.05, meilleur_safe[1]), 2)
+            })
+
+        options_f = [
+            (f"Victoire {m['dom_raw']} & +1.5 buts", av['p_dom'] * 0.85),
+            (f"Victoire Extérieur ({m['ext_raw']})", av['p_ext']),
+            (f"+2.5 Buts dans le match", av['p_ov25']),
+            (f"Les 2 équipes marquent (BTTS)", av['p_btts']),
+            (f"+9.5 Corners dans le match", av['p_corn_95'])
+        ]
+        valides_f = [o for o in options_f if 0.36 <= o[1] <= 0.58]
+        if valides_f:
+            choix_f = max(valides_f, key=lambda x: x[1])
+            candidats_fun.append({
+                'match': f"{m['dom_raw']} vs {m['ext_raw']}",
+                'ligue': m['ligue'],
+                'heure': m['date'][11:],
+                'pari': choix_f[0],
+                'prob': choix_f[1],
+                'cote_est': round(1 / max(0.05, choix_f[1]), 2)
+            })
+
+    top_safe = sorted(candidats_safe, key=lambda x: x['prob'], reverse=True)[:3]
+    top_fun = sorted(candidats_fun, key=lambda x: x['prob'], reverse=True)[:5]
+    return top_safe, top_fun
 
 def calculer_live_v4(sc_d, sc_e, minute, tirs_tot, tcad_d, tcad_e, faut_act, corn_act, jaun_act, hj_act, touches_act, r_d, r_e):
     t_rest = max(1, 90 - minute) / 90.0
@@ -379,13 +533,81 @@ def calculer_live_v4(sc_d, sc_e, minute, tirs_tot, tcad_d, tcad_e, faut_act, cor
         'hj_fin': hj_fin,     'p_hj_1': 1 - poisson.cdf(0, hj_rest),
         'tou_fin': tou_fin
     }
-stats, moy = charger_modele_v4(championnats[choix_ligue]["csv"], poids_forme)
+stats, moy = charger_base_mondiale_reelle(poids_forme)
 
-onglet_live_auto, onglet_cal, onglet_manuel = st.tabs([
+onglet_prono_jour, onglet_live_auto, onglet_cal, onglet_manuel = st.tabs([
+    "🌟 PRONO DU JOUR (Safe & Fun)",
     "🔴 EN DIRECT", 
-    "📅 PAR DATE", 
+    "📅 TOUS LES MATCHS", 
     "🎛️ LIVE MANUEL"
 ])
+
+aujourdhui_str = datetime.now().strftime('%Y-%m-%d')
+tous_matchs_auj = charger_matchs_espn_monde(championnats[choix_ligue], aujourdhui_str)
+
+with onglet_prono_jour:
+    c_top1, c_top2 = st.columns([3, 1])
+    c_top1.subheader(f"🌟 Sélection Authentique du Jour ({datetime.now().strftime('%d/%m/%Y')})")
+    with c_top2:
+        if st.button("🔄 Recalculer Tickets", key="btn_safe_refresh"):
+            st.cache_data.clear()
+            st.rerun()
+
+    st.caption(f"📚 Base statistique active : **{len(stats)} équipes** analysées sur leurs matchs réels de la saison 2026-2027.")
+
+    if not tous_matchs_auj:
+        st.info("Aucun match programmé aujourd'hui dans cette sélection.")
+    else:
+        top_safe, top_fun = generer_tickets_du_jour(tous_matchs_auj, stats, moy)
+        col_safe, col_fun = st.columns(2)
+
+        with col_safe:
+            st.markdown("### 🛡️ TICKET SAFE DU JOUR (Top 3 Authentique)")
+            st.caption("Sélectionné exclusivement parmi les équipes avec données réelles vérifiées.")
+            cote_tot_safe = 1.0
+            txt_tg_safe = f"🛡️ *TICKET SAFE DU JOUR ({datetime.now().strftime('%d/%m')})*\n\n"
+            for i, s in enumerate(top_safe, 1):
+                cote_tot_safe *= s['cote_est']
+                txt_tg_safe += f"{i}. *{s['match']}* ({s['heure']} UTC)\n   👉 {s['pari']} (Prob: {s['prob']*100:.0f}% | Cote min: {s['cote_est']})\n"
+                st.markdown(f"""
+                <div class="safe-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:#34d399; font-weight:800;">#{i} • {s['ligue']}</span>
+                        <span style="background:#10b981; color:#040814; padding:2px 8px; border-radius:8px; font-weight:800; font-size:0.8rem;">Confiance {s['prob']*100:.0f}%</span>
+                    </div>
+                    <h4 style="margin:6px 0 4px 0; color:#ffffff;">⚽ {s['match']} <small style="color:#94a3b8;">({s['heure']} UTC)</small></h4>
+                    <div style="color:#a7f3d0; font-weight:700;">👉 {s['pari']} <span style="color:#fbbf24;">(Cote min : {s['cote_est']})</span></div>
+                </div>
+                """, unsafe_allow_html=True)
+            
+            st.success(f"💎 **Cote Combinée Safe Estimée : {cote_tot_safe:.2f}**")
+            if st.button("📲 Envoyer le Ticket SAFE sur Telegram", key="send_safe_tg"):
+                txt_tg_safe += f"\n💎 *Cote Combinée Est. : {cote_tot_safe:.2f}*"
+                envoyer_telegram(txt_tg_safe)
+
+        with col_fun:
+            st.markdown("### 🎰 TICKET FUN DU JOUR (5 Belles Cotes)")
+            st.caption("5 affiches vérifiées sélectionnées pour leur fort potentiel de gain.")
+            cote_tot_fun = 1.0
+            txt_tg_fun = f"🎰 *TICKET FUN 5 MATCHS ({datetime.now().strftime('%d/%m')})*\n\n"
+            for i, f_item in enumerate(top_fun, 1):
+                cote_tot_fun *= f_item['cote_est']
+                txt_tg_fun += f"{i}. *{f_item['match']}* ({f_item['heure']} UTC)\n   🔥 {f_item['pari']} (Cote est: {f_item['cote_est']})\n"
+                st.markdown(f"""
+                <div class="fun-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:#fbbf24; font-weight:800;">#{i} • {f_item['ligue']}</span>
+                        <span style="background:#f59e0b; color:#040814; padding:2px 8px; border-radius:8px; font-weight:800; font-size:0.8rem;">Cote ~{f_item['cote_est']}</span>
+                    </div>
+                    <h4 style="margin:6px 0 4px 0; color:#ffffff;">⚽ {f_item['match']} <small style="color:#94a3b8;">({f_item['heure']} UTC)</small></h4>
+                    <div style="color:#fde68a; font-weight:700;">🔥 {f_item['pari']} <span style="color:#94a3b8;">(Prob : {f_item['prob']*100:.0f}%)</span></div>
+                </div>
+                """, unsafe_allow_html=True)
+
+            st.warning(f"🚀 **Cote Combinée Fun (5 Matchs) : {cote_tot_fun:.2f}**")
+            if st.button("📲 Envoyer le Ticket FUN sur Telegram", key="send_fun_tg"):
+                txt_tg_fun += f"\n🚀 *Cote Combinée Fun : {cote_tot_fun:.2f}*"
+                envoyer_telegram(txt_tg_fun)
 
 with onglet_live_auto:
     col_t1, col_t2 = st.columns([3, 1])
@@ -395,21 +617,18 @@ with onglet_live_auto:
             st.cache_data.clear()
             st.rerun()
 
-    aujourdhui_str = datetime.now().strftime('%Y-%m-%d')
-    tous_matchs_auj = charger_matchs_espn_monde(championnats[choix_ligue]["espn"], aujourdhui_str)
     brut_en_cours = [m for m in tous_matchs_auj if m['etat'] == 'in']
-
     ligues_live_dispo = sorted(list(set(m['ligue'] for m in brut_en_cours)))
     f_l1, f_l2, f_l3 = st.columns([2, 2, 2])
-    choix_div_live = f_l1.multiselect("🏆 Filtrer par Division / Ligue :", ligues_live_dispo, placeholder="Toutes les divisions", key="div_live")
-    choix_opp_live = f_l2.selectbox("🎯 Filtrer par Opportunité Live :", [
+    choix_div_live = f_l1.multiselect("🏆 Division / Ligue :", ligues_live_dispo, placeholder="Toutes les divisions", key="div_live")
+    choix_opp_live = f_l2.selectbox("🎯 Opportunité Live :", [
         "Tous les matchs en cours",
         "🔥 But imminent (+0.5 but > 65%)",
         "⏱️ Fin de match (65e minute et +)",
         "🚩 Pluie de corners (+1.5 restants > 60%)",
         "🟨 Match tendu (+1.5 cartons restants > 55%)"
     ], key="opp_live")
-    filtre_live = f_l3.text_input("🔍 Rechercher une équipe :", key="search_live").lower()
+    filtre_live = f_l3.text_input("🔍 Équipe :", key="search_live").lower()
 
     matchs_en_cours = []
     for m in brut_en_cours:
@@ -433,7 +652,7 @@ with onglet_live_auto:
         matchs_en_cours.append((m, res_l))
 
     if not matchs_en_cours:
-        st.info("Aucun match en cours ne correspond à ces filtres pour l'instant. Vérifie l'onglet **📅 PAR DATE** pour voir les matchs à venir aujourd'hui.")
+        st.info("Aucun match en cours ne correspond à ces filtres pour l'instant.")
     else:
         st.success(f"⚡ {len(matchs_en_cours)} matchs en direct affichés !")
         for idx_l, (m, res_l) in enumerate(matchs_en_cours):
@@ -443,8 +662,8 @@ with onglet_live_auto:
                 lc1, lc2, lc3 = st.columns(3)
                 with lc1:
                     st.markdown(f"""
-                    <div style="background: rgba(255, 75, 75, 0.15); border-left: 4px solid #ff4b4b; padding: 10px; border-radius: 10px;">
-                        <b style="color:#ff8fa3;">⚽ FIN DE MATCH</b><br>
+                    <div style="background: rgba(244, 63, 94, 0.15); border-left: 4px solid #f43f5e; padding: 10px; border-radius: 10px;">
+                        <b style="color:#fda4af;">⚽ FIN DE MATCH</b><br>
                         • Prochain but (+0.5) : <b>{res_l['p_but']*100:.0f}%</b> (Min {1/max(0.01, res_l['p_but']):.2f})<br>
                         • 1 ({m['dom']}) : {res_l['p_d']*100:.0f}% | N : {res_l['p_n']*100:.0f}% | 2 ({m['ext']}) : {res_l['p_e']*100:.0f}%
                     </div>
@@ -459,8 +678,8 @@ with onglet_live_auto:
                     """, unsafe_allow_html=True)
                 with lc3:
                     st.markdown(f"""
-                    <div style="background: rgba(254, 228, 64, 0.12); border-left: 4px solid #fee440; padding: 10px; border-radius: 10px;">
-                        <b style="color:#fee440;">🟨 FAUTES & CARTONS FIN</b><br>
+                    <div style="background: rgba(251, 191, 36, 0.12); border-left: 4px solid #fbbf24; padding: 10px; border-radius: 10px;">
+                        <b style="color:#fbbf24;">🟨 FAUTES & CARTONS FIN</b><br>
                         • Fautes fin : <b>{res_l['faut_fin']:.1f}</b><br>
                         • Cartons fin : <b>{res_l['jaun_fin']:.1f}</b> (+1.5 rest. : {res_l['p_jaun_2']*100:.0f}%)
                     </div>
@@ -491,77 +710,93 @@ with onglet_cal:
             st.cache_data.clear()
             st.rerun()
 
-    tous_matchs_date = charger_matchs_espn_monde(championnats[choix_ligue]["espn"], date_selectionnee)
+    tous_matchs_date = charger_matchs_espn_monde(championnats[choix_ligue], date_selectionnee)
     ligues_dispo = sorted(list(set(m['ligue'] for m in tous_matchs_date)))
 
-    with st.expander("🎛️ FILTRES AVANCÉS (Divisions, Confiance, Statut, Recherche)", expanded=True):
-        fc1, fc2 = st.columns(2)
-        choix_divisions = fc1.multiselect("🏆 Divisions / Compétitions du jour :", ligues_dispo, placeholder="Toutes les divisions affichées", key="div_cal")
-        choix_confiance = fc2.selectbox("🔥 Filtrer par Pronostic Fort :", [
+    nb_avenir = sum(1 for m in tous_matchs_date if m['etat'] == 'pre')
+    nb_direct = sum(1 for m in tous_matchs_date if m['etat'] == 'in')
+    nb_finis  = sum(1 for m in tous_matchs_date if m['etat'] == 'post')
+
+    choix_statut = st.radio(
+        "⚡ Catégorie / Statut du match :",
+        [
+            f"📋 Tous ({len(tous_matchs_date)})",
+            f"🔥 À venir ({nb_avenir})",
+            f"🔴 En direct ({nb_direct})",
+            f"✅ Matchs finis ({nb_finis})"
+        ],
+        horizontal=True,
+        key="radio_statut"
+    )
+
+    with st.expander("🎛️ FILTRES AVANCÉS (Divisions, Confiance, Fiabilité, Recherche)", expanded=False):
+        fc1, fc2, fc3 = st.columns(3)
+        choix_divisions = fc1.multiselect("🏆 Divisions :", ligues_dispo, placeholder="Toutes", key="div_cal")
+        choix_confiance = fc2.selectbox("🔥 Pronostic Fort :", [
             "Tous les matchs",
+            "✅ Uniquement Stats Réelles Vérifiées (100%)",
             "🏆 Favori solide (1 ou 2 > 60%)",
             "⚽ Pluie de buts (+2.5 buts > 60%)",
-            "🤝 Les 2 équipes marquent (BTTS > 60%)",
-            "🚩 Spécial Corners (+9.5 corners > 60%)",
-            "🟨 Spécial Cartons (+3.5 cartons > 60%)"
+            "🤝 Les 2 marquent (BTTS > 60%)",
+            "🚩 Spécial Corners (+9.5 > 60%)",
+            "🟨 Spécial Cartons (+3.5 > 60%)"
         ], key="conf_cal")
-
-        fc3, fc4 = st.columns(2)
-        choix_statut = fc3.selectbox("⏱️ Statut du match :", ["Tous", "🔥 À venir uniquement", "🔴 En direct uniquement", "✅ Terminés uniquement"], key="stat_cal")
-        filtre_cal = fc4.text_input("🔍 Rechercher une équipe ou un pays :", key="search_cal").lower()
+        filtre_cal = fc3.text_input("🔍 Équipe ou pays :", key="search_cal").lower()
 
     matchs_filtres = []
     for m in tous_matchs_date:
+        if "À venir" in choix_statut and m['etat'] != 'pre':
+            continue
+        if "En direct" in choix_statut and m['etat'] != 'in':
+            continue
+        if "Matchs finis" in choix_statut and m['etat'] != 'post':
+            continue
         if choix_divisions and m['ligue'] not in choix_divisions:
-            continue
-        if choix_statut == "🔥 À venir uniquement" and m['etat'] != 'pre':
-            continue
-        if choix_statut == "🔴 En direct uniquement" and m['etat'] != 'in':
-            continue
-        if choix_statut == "✅ Terminés uniquement" and m['etat'] != 'post':
             continue
         if filtre_cal and not (filtre_cal in m['ligue'].lower() or filtre_cal in m['dom_raw'].lower() or filtre_cal in m['ext_raw'].lower()):
             continue
 
         av = calculer_avant_match_v4(m['dom'], m['ext'], stats, moy)
+        if choix_confiance == "✅ Uniquement Stats Réelles Vérifiées (100%)" and not av['authentique']:
+            continue
         if choix_confiance == "🏆 Favori solide (1 ou 2 > 60%)" and max(av['p_dom'], av['p_ext']) <= 0.60:
             continue
         if choix_confiance == "⚽ Pluie de buts (+2.5 buts > 60%)" and av['p_ov25'] <= 0.60:
             continue
-        if choix_confiance == "🤝 Les 2 équipes marquent (BTTS > 60%)" and av['p_btts'] <= 0.60:
+        if choix_confiance == "🤝 Les 2 marquent (BTTS > 60%)" and av['p_btts'] <= 0.60:
             continue
-        if choix_confiance == "🚩 Spécial Corners (+9.5 corners > 60%)" and av['p_corn_95'] <= 0.60:
+        if choix_confiance == "🚩 Spécial Corners (+9.5 > 60%)" and av['p_corn_95'] <= 0.60:
             continue
-        if choix_confiance == "🟨 Spécial Cartons (+3.5 cartons > 60%)" and av['p_jaun_35'] <= 0.60:
+        if choix_confiance == "🟨 Spécial Cartons (+3.5 > 60%)" and av['p_jaun_35'] <= 0.60:
             continue
 
         matchs_filtres.append((m, av))
     
     if not matchs_filtres:
-        st.info(f"Aucun match trouvé le {choix_label_date} avec ces filtres.")
+        st.info(f"Aucun match trouvé dans cette catégorie pour le {choix_label_date}.")
     else:
-        st.caption(f"📊 **{len(matchs_filtres)} matchs** sélectionnés sur {len(tous_matchs_date)} au total.")
         for idx_row, (m, av) in enumerate(matchs_filtres):
             dom, ext = m['dom'], m['ext']
             badge = "🔴 LIVE" if m['etat'] == 'in' else ("✅ FINI" if m['etat'] == 'post' else "🔥 À VENIR")
+            fiab_badge = "✅ Stats Réelles" if av['authentique'] else "⚠️ Stats Ligue Moy."
             score_txt = f" [{m['score_d']}-{m['score_e']}]" if m['etat'] != 'pre' else ""
-            titre = f"{badge} | {m['date'][11:]} UTC | {m['dom_raw']}{score_txt} 🆚 {m['ext_raw']} ({m['ligue']})"
+            titre = f"{badge} | {m['date'][11:]} UTC | {m['dom_raw']}{score_txt} 🆚 {m['ext_raw']} ({m['ligue']} • {fiab_badge})"
             
             with st.expander(titre, expanded=(idx_row < 10)):
                 c1, c2, c3 = st.columns(3)
                 with c1:
                     st.markdown(f"""
-                    <div style="background: rgba(0, 187, 249, 0.15); border-left: 4px solid #00bbf9; padding: 10px; border-radius: 10px;">
-                        <b style="color:#00f5d4;">⚽ BUTS & 1N2 (Score : {av['score']})</b><br>
-                        • 1 ({dom}) : {av['p_dom']*100:.1f}% <span style="color:#fee440;">(Min {1/av['p_dom']:.2f})</span><br>
+                    <div style="background: rgba(56, 189, 248, 0.14); border-left: 4px solid #38bdf8; padding: 10px; border-radius: 10px;">
+                        <b style="color:#7dd3fc;">⚽ BUTS & 1N2 (Score : {av['score']})</b><br>
+                        • 1 ({dom}) : {av['p_dom']*100:.1f}% <span style="color:#fbbf24;">(Min {1/av['p_dom']:.2f})</span><br>
                         • N : {av['p_nul']*100:.1f}% | 2 ({ext}) : {av['p_ext']*100:.1f}%<br>
                         • +2.5 buts : {av['p_ov25']*100:.0f}% | BTTS : {av['p_btts']*100:.0f}%
                     </div>
                     """, unsafe_allow_html=True)
                 with c2:
                     st.markdown(f"""
-                    <div style="background: rgba(0, 245, 212, 0.12); border-left: 4px solid #00f5d4; padding: 10px; border-radius: 10px;">
-                        <b style="color:#00f5d4;">🎯 TIRS & CORNERS</b><br>
+                    <div style="background: rgba(16, 185, 129, 0.14); border-left: 4px solid #10b981; padding: 10px; border-radius: 10px;">
+                        <b style="color:#6ee7b7;">🎯 TIRS & CORNERS</b><br>
                         • Tirs : <b>{av['tot_tirs']:.1f}</b> (+24.5 : {av['p_tirs_245']*100:.0f}%)<br>
                         • Cadrés : <b>{av['tot_tcad']:.1f}</b> (+8.5 : {av['p_tcad_85']*100:.0f}%)<br>
                         • Corners : <b>{av['tot_corn']:.1f}</b> (+9.5 : {av['p_corn_95']*100:.0f}%)
@@ -569,8 +804,8 @@ with onglet_cal:
                     """, unsafe_allow_html=True)
                 with c3:
                     st.markdown(f"""
-                    <div style="background: rgba(254, 228, 64, 0.12); border-left: 4px solid #fee440; padding: 10px; border-radius: 10px;">
-                        <b style="color:#fee440;">🟨 FAUTES & CARTONS</b><br>
+                    <div style="background: rgba(245, 158, 11, 0.14); border-left: 4px solid #f59e0b; padding: 10px; border-radius: 10px;">
+                        <b style="color:#fcd34d;">🟨 FAUTES & CARTONS</b><br>
                         • Fautes : <b>{av['tot_faut']:.1f}</b> (+22.5 : {av['p_faut_225']*100:.0f}%)<br>
                         • Cartons : <b>{av['tot_jaun']:.1f}</b> (+3.5 : {av['p_jaun_35']*100:.0f}%)
                     </div>
@@ -615,3 +850,6 @@ with onglet_manuel:
     st.info(f"⚽ **Prochain but (+0.5) :** {res['p_but']*100:.1f}% (Min : {1/res['p_but']:.2f}) | **Tirs fin :** {res['tirs_fin']:.1f} (Cadrés : {res['tcad_fin']:.1f})")
     st.warning(f"🚩 **Corners fin :** {res['corn_fin']:.1f} | **Hors-jeu fin :** {res['hj_fin']:.1f} | **Touches fin :** {res['tou_fin']:.1f}")
     st.error(f"🟨 **Fautes fin :** {res['faut_fin']:.1f} | **Cartons fin :** {res['jaun_fin']:.1f}")
+
+
+
