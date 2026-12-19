@@ -4,6 +4,7 @@ import numpy as np
 import requests
 from scipy.stats import poisson
 from datetime import datetime, timedelta
+from concurrent.futures import ThreadPoolExecutor
 
 st.set_page_config(page_title="AlgoFoot World Pro AI", page_icon="🌍", layout="wide")
 
@@ -98,14 +99,13 @@ championnats = {
     "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Angleterre — National League (D5)": {"csv": base_site + "EC.csv", "espn": "eng.5"},
     "🇫🇷 France — Ligue 1 (D1)": {"csv": base_site + "F1.csv", "espn": "fra.1"},
     "🇫🇷 France — Ligue 2 (D2)": {"csv": base_site + "F2.csv", "espn": "fra.2"},
-    "🇫🇷 France — National (D3)": {"csv": base_site + "F2.csv", "espn": "fra.3"},
+    "🇫🇷 France — Coupe de France": {"csv": base_site + "F1.csv", "espn": "fra.coupe_de_france"},
     "🇪🇸 Espagne — La Liga (D1)": {"csv": base_site + "SP1.csv", "espn": "esp.1"},
     "🇪🇸 Espagne — La Liga 2 (D2)": {"csv": base_site + "SP2.csv", "espn": "esp.2"},
     "🇮🇹 Italie — Serie A (D1)": {"csv": base_site + "I1.csv", "espn": "ita.1"},
     "🇮🇹 Italie — Serie B (D2)": {"csv": base_site + "I2.csv", "espn": "ita.2"},
     "🇩🇪 Allemagne — Bundesliga (D1)": {"csv": base_site + "D1.csv", "espn": "ger.1"},
     "🇩🇪 Allemagne — 2. Bundesliga (D2)": {"csv": base_site + "D2.csv", "espn": "ger.2"},
-    "🇩🇪 Allemagne — 3. Liga (D3)": {"csv": base_site + "D2.csv", "espn": "ger.3"},
     "🇵🇹 Portugal — Liga Portugal (D1)": {"csv": base_site + "P1.csv", "espn": "por.1"},
     "🇳🇱 Pays-Bas — Eredivisie (D1)": {"csv": base_site + "N1.csv", "espn": "ned.1"},
     "🇧🇪 Belgique — Jupiler Pro League (D1)": {"csv": base_site + "B1.csv", "espn": "bel.1"},
@@ -143,22 +143,45 @@ MAPPING_EQUIPES = {
 
 def normaliser_nom(nom):
     return MAPPING_EQUIPES.get(nom, nom)
-@st.cache_data(ttl=60)
-def charger_matchs_espn_monde(espn_code, date_choisie_str):
-    date_compacte = date_choisie_str.replace("-", "")
+TOUTES_LIGUES_ESPN = [
+    ("eng.1", "Angleterre - Premier League (D1)"),
+    ("eng.2", "Angleterre - Championship (D2)"),
+    ("eng.3", "Angleterre - League One (D3)"),
+    ("eng.4", "Angleterre - League Two (D4)"),
+    ("eng.5", "Angleterre - National League (D5)"),
+    ("fra.1", "France - Ligue 1 (D1)"),
+    ("fra.2", "France - Ligue 2 (D2)"),
+    ("fra.coupe_de_france", "France - Coupe de France"),
+    ("esp.1", "Espagne - La Liga (D1)"),
+    ("esp.2", "Espagne - La Liga 2 (D2)"),
+    ("ita.1", "Italie - Serie A (D1)"),
+    ("ita.2", "Italie - Serie B (D2)"),
+    ("ger.1", "Allemagne - Bundesliga (D1)"),
+    ("ger.2", "Allemagne - 2. Bundesliga (D2)"),
+    ("por.1", "Portugal - Liga Portugal (D1)"),
+    ("ned.1", "Pays-Bas - Eredivisie (D1)"),
+    ("bel.1", "Belgique - Jupiler Pro League (D1)"),
+    ("tur.1", "Turquie - Süper Lig (D1)"),
+    ("gre.1", "Grèce - Super League (D1)"),
+    ("sco.1", "Écosse - Premiership (D1)"),
+    ("sco.2", "Écosse - Championship (D2)"),
+    ("sco.3", "Écosse - League One (D3)"),
+    ("sco.4", "Écosse - League Two (D4)"),
+    ("uefa.champions", "UEFA - Ligue des Champions"),
+    ("uefa.europa", "UEFA - Europa League"),
+    ("uefa.europa.conf", "UEFA - Conference League")
+]
+
+def _fetch_une_ligue(args):
+    code, label_ligue, date_compacte = args
     domaine = "espn" + ".com"
-    base_url = f"https://site.api.{domaine}/apis/site/v2/sports/soccer"
-    url = f"{base_url}/scoreboard?dates={date_compacte}&limit=1000" if espn_code == "all" else f"{base_url}/{espn_code}/scoreboard?dates={date_compacte}&limit=500"
-    
-    matchs = []
+    url = f"https://site.api.{domaine}/apis/site/v2/sports/soccer/{code}/scoreboard?dates={date_compacte}"
+    res_list = []
     try:
-        res = requests.get(url, timeout=15)
+        res = requests.get(url, timeout=8)
         if res.status_code == 200:
             for ev in res.json().get('events', []):
                 comp = ev['competitions'][0]
-                ligue_nom = ev.get('season', {}).get('slug', '') or comp.get('league', {}).get('name', 'Compétition')
-                if 'league' in ev:
-                    ligue_nom = ev['league'].get('name', ligue_nom)
                 statut = ev['status']['type']['description']
                 minute_str = ev['status'].get('displayClock', '')
                 try:
@@ -179,8 +202,8 @@ def charger_matchs_espn_monde(espn_code, date_choisie_str):
                                 return 0
                     return 0
 
-                matchs.append({
-                    'ligue': ligue_nom,
+                res_list.append({
+                    'ligue': label_ligue,
                     'date': ev['date'][:16].replace('T', ' '),
                     'statut': f"{statut} ({minute_str})" if minute_str else statut,
                     'etat': ev['status']['type']['state'],
@@ -202,6 +225,21 @@ def charger_matchs_espn_monde(espn_code, date_choisie_str):
                 })
     except Exception:
         pass
+    return res_list
+
+@st.cache_data(ttl=60)
+def charger_matchs_espn_monde(espn_code, date_choisie_str):
+    date_compacte = date_choisie_str.replace("-", "")
+    if espn_code == "all":
+        taches = [(c, lbl, date_compacte) for c, lbl in TOUTES_LIGUES_ESPN]
+    else:
+        lbl = next((l for c, l in TOUTES_LIGUES_ESPN if c == espn_code), espn_code)
+        taches = [(espn_code, lbl, date_compacte)]
+    
+    matchs = []
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        for sous_liste in ex.map(_fetch_une_ligue, taches):
+            matchs.extend(sous_liste)
     return matchs
 
 @st.cache_data(ttl=1800)
@@ -361,7 +399,6 @@ with onglet_live_auto:
     tous_matchs_auj = charger_matchs_espn_monde(championnats[choix_ligue]["espn"], aujourdhui_str)
     brut_en_cours = [m for m in tous_matchs_auj if m['etat'] == 'in']
 
-    # Filtres intelligents Live
     ligues_live_dispo = sorted(list(set(m['ligue'] for m in brut_en_cours)))
     f_l1, f_l2, f_l3 = st.columns([2, 2, 2])
     choix_div_live = f_l1.multiselect("🏆 Filtrer par Division / Ligue :", ligues_live_dispo, placeholder="Toutes les divisions", key="div_live")
@@ -396,7 +433,7 @@ with onglet_live_auto:
         matchs_en_cours.append((m, res_l))
 
     if not matchs_en_cours:
-        st.info("Aucun match en cours ne correspond à ces filtres. Élargis tes filtres ou sélectionne **« 🌍 TOUS LES MATCHS DU MONDE »** à gauche (`>>`).")
+        st.info("Aucun match en cours ne correspond à ces filtres pour l'instant. Vérifie l'onglet **📅 PAR DATE** pour voir les matchs à venir aujourd'hui.")
     else:
         st.success(f"⚡ {len(matchs_en_cours)} matchs en direct affichés !")
         for idx_l, (m, res_l) in enumerate(matchs_en_cours):
@@ -457,7 +494,6 @@ with onglet_cal:
     tous_matchs_date = charger_matchs_espn_monde(championnats[choix_ligue]["espn"], date_selectionnee)
     ligues_dispo = sorted(list(set(m['ligue'] for m in tous_matchs_date)))
 
-    # Barre de filtres avancés
     with st.expander("🎛️ FILTRES AVANCÉS (Divisions, Confiance, Statut, Recherche)", expanded=True):
         fc1, fc2 = st.columns(2)
         choix_divisions = fc1.multiselect("🏆 Divisions / Compétitions du jour :", ligues_dispo, placeholder="Toutes les divisions affichées", key="div_cal")
