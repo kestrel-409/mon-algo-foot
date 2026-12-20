@@ -3,10 +3,23 @@ import pandas as pd
 import numpy as np
 import requests
 from scipy.stats import poisson
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 
 st.set_page_config(page_title="AlgoFoot Elite AI", page_icon="🏆", layout="wide")
+
+FUSEAU_BENIN = timezone(timedelta(hours=1))
+
+def maintenant_benin():
+    return datetime.now(FUSEAU_BENIN)
+
+def convertir_utc_vers_benin(date_iso_str):
+    try:
+        dt_utc = datetime.strptime(date_iso_str[:16], "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc)
+        dt_benin = dt_utc.astimezone(FUSEAU_BENIN)
+        return dt_benin.strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return date_iso_str[:16].replace("T", " ")
 
 st.markdown("""
 <style>
@@ -98,7 +111,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 st.title("🏆 ALGOFOOT ELITE AI — MULTI-LIGUES AUTHENTIQUE")
-st.markdown('<div class="subtitle-top">Base Statistique Réelle 18 Divisions • Dixon-Coles • Live Temps Réel</div>', unsafe_allow_html=True)
+st.markdown('<div class="subtitle-top">Base Statistique Réelle 18 Divisions • Dixon-Coles • Heure Bénin (WAT)</div>', unsafe_allow_html=True)
 
 st.sidebar.header("📲 Alertes Telegram")
 tg_token = st.sidebar.text_input("Token Bot Telegram", type="password")
@@ -177,6 +190,7 @@ MAPPING_EQUIPES = {
 
 def normaliser_nom(nom):
     return MAPPING_EQUIPES.get(nom, nom)
+
 TOUTES_LIGUES_ESPN = [
     ("eng.1", "Angleterre - Premier League (D1)"),
     ("eng.2", "Angleterre - Championship (D2)"),
@@ -212,7 +226,6 @@ CODES_CSV_SAISON = [
     "D1", "D2", "P1", "N1", "B1", "T1", "G1",
     "SC0", "SC1", "SC2", "SC3"
 ]
-
 def _charger_un_csv(args):
     code_csv, decay = args
     base_site = "https://www.football-data." + "co.uk/mmz4281/2627/"
@@ -331,7 +344,7 @@ def _fetch_une_ligue(args):
 
                 res_list.append({
                     'ligue': label_ligue,
-                    'date': ev['date'][:16].replace('T', ' '),
+                    'date': convertir_utc_vers_benin(ev['date']),
                     'statut': f"{statut} ({minute_str})" if minute_str else statut,
                     'etat': ev['status']['type']['state'],
                     'minute': max(1, minute_int),
@@ -367,6 +380,7 @@ def charger_matchs_espn_monde(espn_code, date_choisie_str):
     with ThreadPoolExecutor(max_workers=12) as ex:
         for sous_liste in ex.map(_fetch_une_ligue, taches):
             matchs.extend(sous_liste)
+    matchs.sort(key=lambda x: x['date'])
     return matchs
 
 def dixon_coles_adj(x, y, lx, ly, rho=-0.11):
@@ -379,7 +393,6 @@ def dixon_coles_adj(x, y, lx, ly, rho=-0.11):
 def trouver_equipe_dans_base(nom_eq, stats):
     if nom_eq in stats:
         return stats[nom_eq], True
-    # Recherche souple si le nom diffère légèrement (ex: "FC Barcelona" vs "Barcelona")
     nom_clean = nom_eq.replace("FC ", "").replace(" FC", "").replace("CF ", "").replace(" CF", "").strip()
     if nom_clean in stats:
         return stats[nom_clean], True
@@ -449,7 +462,6 @@ def generer_tickets_du_jour(matchs_liste, stats, moy):
 
     for m in a_venir:
         av = calculer_avant_match_v4(m['dom'], m['ext'], stats, moy)
-        # EXCLUSIF : On ne prend QUE les matchs avec de vraies statistiques réelles de la saison !
         if not av['authentique']:
             continue
 
@@ -464,6 +476,7 @@ def generer_tickets_du_jour(matchs_liste, stats, moy):
             candidats_safe.append({
                 'match': f"{m['dom_raw']} vs {m['ext_raw']}",
                 'ligue': m['ligue'],
+                'date_tri': m['date'],
                 'heure': m['date'][11:],
                 'pari': meilleur_safe[0],
                 'prob': meilleur_safe[1],
@@ -483,14 +496,21 @@ def generer_tickets_du_jour(matchs_liste, stats, moy):
             candidats_fun.append({
                 'match': f"{m['dom_raw']} vs {m['ext_raw']}",
                 'ligue': m['ligue'],
+                'date_tri': m['date'],
                 'heure': m['date'][11:],
                 'pari': choix_f[0],
                 'prob': choix_f[1],
                 'cote_est': round(1 / max(0.05, choix_f[1]), 2)
             })
 
-    top_safe = sorted(candidats_safe, key=lambda x: x['prob'], reverse=True)[:3]
-    top_fun = sorted(candidats_fun, key=lambda x: x['prob'], reverse=True)[:5]
+    top_safe = sorted(
+        sorted(candidats_safe, key=lambda x: x['prob'], reverse=True)[:3],
+        key=lambda x: x['date_tri']
+    )
+    top_fun = sorted(
+        sorted(candidats_fun, key=lambda x: x['prob'], reverse=True)[:5],
+        key=lambda x: x['date_tri']
+    )
     return top_safe, top_fun
 
 def calculer_live_v4(sc_d, sc_e, minute, tirs_tot, tcad_d, tcad_e, faut_act, corn_act, jaun_act, hj_act, touches_act, r_d, r_e):
@@ -533,6 +553,7 @@ def calculer_live_v4(sc_d, sc_e, minute, tirs_tot, tcad_d, tcad_e, faut_act, cor
         'hj_fin': hj_fin,     'p_hj_1': 1 - poisson.cdf(0, hj_rest),
         'tou_fin': tou_fin
     }
+
 stats, moy = charger_base_mondiale_reelle(poids_forme)
 
 onglet_prono_jour, onglet_live_auto, onglet_cal, onglet_manuel = st.tabs([
@@ -542,18 +563,18 @@ onglet_prono_jour, onglet_live_auto, onglet_cal, onglet_manuel = st.tabs([
     "🎛️ LIVE MANUEL"
 ])
 
-aujourdhui_str = datetime.now().strftime('%Y-%m-%d')
+aujourdhui_str = maintenant_benin().strftime('%Y-%m-%d')
 tous_matchs_auj = charger_matchs_espn_monde(championnats[choix_ligue], aujourdhui_str)
 
 with onglet_prono_jour:
     c_top1, c_top2 = st.columns([3, 1])
-    c_top1.subheader(f"🌟 Sélection Authentique du Jour ({datetime.now().strftime('%d/%m/%Y')})")
+    c_top1.subheader(f"🌟 Sélection Authentique du Jour ({maintenant_benin().strftime('%d/%m/%Y')})")
     with c_top2:
         if st.button("🔄 Recalculer Tickets", key="btn_safe_refresh"):
             st.cache_data.clear()
             st.rerun()
 
-    st.caption(f"📚 Base statistique active : **{len(stats)} équipes** analysées sur leurs matchs réels de la saison 2026-2027.")
+    st.caption(f"📚 Base statistique active : **{len(stats)} équipes** analysées sur leurs matchs réels de la saison 2026-2027 • Horaires : **Bénin (GMT+1)**.")
 
     if not tous_matchs_auj:
         st.info("Aucun match programmé aujourd'hui dans cette sélection.")
@@ -565,17 +586,17 @@ with onglet_prono_jour:
             st.markdown("### 🛡️ TICKET SAFE DU JOUR (Top 3 Authentique)")
             st.caption("Sélectionné exclusivement parmi les équipes avec données réelles vérifiées.")
             cote_tot_safe = 1.0
-            txt_tg_safe = f"🛡️ *TICKET SAFE DU JOUR ({datetime.now().strftime('%d/%m')})*\n\n"
+            txt_tg_safe = f"🛡️ *TICKET SAFE DU JOUR ({maintenant_benin().strftime('%d/%m')})*\n\n"
             for i, s in enumerate(top_safe, 1):
                 cote_tot_safe *= s['cote_est']
-                txt_tg_safe += f"{i}. *{s['match']}* ({s['heure']} UTC)\n   👉 {s['pari']} (Prob: {s['prob']*100:.0f}% | Cote min: {s['cote_est']})\n"
+                txt_tg_safe += f"{i}. *{s['match']}* ({s['heure']} Bénin)\n   👉 {s['pari']} (Prob: {s['prob']*100:.0f}% | Cote min: {s['cote_est']})\n"
                 st.markdown(f"""
                 <div class="safe-card">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span style="color:#34d399; font-weight:800;">#{i} • {s['ligue']}</span>
                         <span style="background:#10b981; color:#040814; padding:2px 8px; border-radius:8px; font-weight:800; font-size:0.8rem;">Confiance {s['prob']*100:.0f}%</span>
                     </div>
-                    <h4 style="margin:6px 0 4px 0; color:#ffffff;">⚽ {s['match']} <small style="color:#94a3b8;">({s['heure']} UTC)</small></h4>
+                    <h4 style="margin:6px 0 4px 0; color:#ffffff;">⚽ {s['match']} <small style="color:#94a3b8;">({s['heure']} Bénin)</small></h4>
                     <div style="color:#a7f3d0; font-weight:700;">👉 {s['pari']} <span style="color:#fbbf24;">(Cote min : {s['cote_est']})</span></div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -589,17 +610,17 @@ with onglet_prono_jour:
             st.markdown("### 🎰 TICKET FUN DU JOUR (5 Belles Cotes)")
             st.caption("5 affiches vérifiées sélectionnées pour leur fort potentiel de gain.")
             cote_tot_fun = 1.0
-            txt_tg_fun = f"🎰 *TICKET FUN 5 MATCHS ({datetime.now().strftime('%d/%m')})*\n\n"
+            txt_tg_fun = f"🎰 *TICKET FUN 5 MATCHS ({maintenant_benin().strftime('%d/%m')})*\n\n"
             for i, f_item in enumerate(top_fun, 1):
                 cote_tot_fun *= f_item['cote_est']
-                txt_tg_fun += f"{i}. *{f_item['match']}* ({f_item['heure']} UTC)\n   🔥 {f_item['pari']} (Cote est: {f_item['cote_est']})\n"
+                txt_tg_fun += f"{i}. *{f_item['match']}* ({f_item['heure']} Bénin)\n   🔥 {f_item['pari']} (Cote est: {f_item['cote_est']})\n"
                 st.markdown(f"""
                 <div class="fun-card">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span style="color:#fbbf24; font-weight:800;">#{i} • {f_item['ligue']}</span>
                         <span style="background:#f59e0b; color:#040814; padding:2px 8px; border-radius:8px; font-weight:800; font-size:0.8rem;">Cote ~{f_item['cote_est']}</span>
                     </div>
-                    <h4 style="margin:6px 0 4px 0; color:#ffffff;">⚽ {f_item['match']} <small style="color:#94a3b8;">({f_item['heure']} UTC)</small></h4>
+                    <h4 style="margin:6px 0 4px 0; color:#ffffff;">⚽ {f_item['match']} <small style="color:#94a3b8;">({f_item['heure']} Bénin)</small></h4>
                     <div style="color:#fde68a; font-weight:700;">🔥 {f_item['pari']} <span style="color:#94a3b8;">(Prob : {f_item['prob']*100:.0f}%)</span></div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -690,12 +711,13 @@ with onglet_live_auto:
                                  f"• Prochain but (+0.5) : {res_l['p_but']*100:.0f}%\n"
                                  f"• Corners fin : {res_l['corn_fin']:.1f} | Cartons fin : {res_l['jaun_fin']:.1f}")
                         envoyer_telegram(msg_l)
+
 with onglet_cal:
     col_date, col_btn = st.columns([3, 1])
     jours_noms = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
     options_dates = {}
     for d in range(-1, 14):
-        dt = datetime.now() + timedelta(days=d)
+        dt = maintenant_benin() + timedelta(days=d)
         code_date = dt.strftime('%Y-%m-%d')
         prefixe = "Aujourd'hui" if d == 0 else ("Demain" if d == 1 else ("Hier" if d == -1 else jours_noms[dt.weekday()]))
         label = f"{prefixe} — {dt.strftime('%d/%m/%Y')}"
@@ -780,7 +802,7 @@ with onglet_cal:
             badge = "🔴 LIVE" if m['etat'] == 'in' else ("✅ FINI" if m['etat'] == 'post' else "🔥 À VENIR")
             fiab_badge = "✅ Stats Réelles" if av['authentique'] else "⚠️ Stats Ligue Moy."
             score_txt = f" [{m['score_d']}-{m['score_e']}]" if m['etat'] != 'pre' else ""
-            titre = f"{badge} | {m['date'][11:]} UTC | {m['dom_raw']}{score_txt} 🆚 {m['ext_raw']} ({m['ligue']} • {fiab_badge})"
+            titre = f"{badge} | {m['date'][11:]} Bénin | {m['dom_raw']}{score_txt} 🆚 {m['ext_raw']} ({m['ligue']} • {fiab_badge})"
             
             with st.expander(titre, expanded=(idx_row < 10)):
                 c1, c2, c3 = st.columns(3)
@@ -812,7 +834,7 @@ with onglet_cal:
                     """, unsafe_allow_html=True)
                     st.write("")
                     if st.button("📲 Envoyer Telegram", key=f"tg_{idx_row}"):
-                        msg = (f"⚽ *{m['dom_raw']} vs {m['ext_raw']}* ({m['date']})\n"
+                        msg = (f"⚽ *{m['dom_raw']} vs {m['ext_raw']}* ({m['date']} Bénin)\n"
                                f"• Score : {av['score']} | +2.5 buts : {av['p_ov25']*100:.0f}%\n"
                                f"• 1N2 : {av['p_dom']*100:.0f}% / {av['p_nul']*100:.0f}% / {av['p_ext']*100:.0f}%\n"
                                f"• Tirs : {av['tot_tirs']:.1f} | Corners : {av['tot_corn']:.1f} | Cartons : {av['tot_jaun']:.1f}")
@@ -850,6 +872,5 @@ with onglet_manuel:
     st.info(f"⚽ **Prochain but (+0.5) :** {res['p_but']*100:.1f}% (Min : {1/res['p_but']:.2f}) | **Tirs fin :** {res['tirs_fin']:.1f} (Cadrés : {res['tcad_fin']:.1f})")
     st.warning(f"🚩 **Corners fin :** {res['corn_fin']:.1f} | **Hors-jeu fin :** {res['hj_fin']:.1f} | **Touches fin :** {res['tou_fin']:.1f}")
     st.error(f"🟨 **Fautes fin :** {res['faut_fin']:.1f} | **Cartons fin :** {res['jaun_fin']:.1f}")
-
 
 
